@@ -261,26 +261,35 @@ export const CT_ITEMS = {
 
 /* ---------- FORMATION & ACTIVE TRIO SELECTION ---------- */
 const HERO_SLOTS = [
- {x: 22, y: 27},
- {x: 11, y: 52},
- {x: 24, y: 76}
+ {x: 24, y: 62},
+ {x: 15, y: 44},
+ {x: 32, y: 78}
 ];
 
 const ENEMY_SLOTS = [
- {x: 68, y: 38},
- {x: 78, y: 55},
- {x: 64, y: 69},
- {x: 84, y: 36},
- {x: 82, y: 74},
- {x: 56, y: 52},
- {x: 74, y: 26},
- {x: 72, y: 78}
+ {x: 59, y: 36},
+ {x: 78, y: 39},
+ {x: 66, y: 59},
+ {x: 85, y: 62},
+ {x: 47, y: 48},
+ {x: 73, y: 24},
+ {x: 55, y: 74},
+ {x: 80, y: 77}
+];
+
+const BOSS_ESCORT_SLOTS = [
+ {x: 46, y: 42},
+ {x: 88, y: 46},
+ {x: 57, y: 68},
+ {x: 78, y: 72},
+ {x: 44, y: 72},
+ {x: 89, y: 72}
 ];
 
 const LANTERN_SLOTS = [
- {x: 34, y: 32},
- {x: 36, y: 56},
- {x: 34, y: 78}
+ {x: 38, y: 32},
+ {x: 40, y: 54},
+ {x: 44, y: 76}
 ];
 
 const BRAZIER_SLOTS = [
@@ -384,10 +393,11 @@ function makeCtHero(raw, idx, initialAtb, hasLanterns, {ctScale = true} = {}) {
  };
 }
 
-function makeCtEnemy(raw, idx, initialAtb, ngPlus = 0, {ctScale = true, nonLethal = false} = {}) {
- const slot = ENEMY_SLOTS[idx % ENEMY_SLOTS.length];
- const ngScale = ngPlus > 0 ? 1.2 : 1;
+function makeCtEnemy(raw, idx, initialAtb, ngPlus = 0, {ctScale = true, nonLethal = false, hasGiantBoss = false} = {}) {
  const isMetalBeak = raw.id === 'metal_beak' || raw.bossRole === 'metal_beak';
+ const slots = hasGiantBoss ? BOSS_ESCORT_SLOTS : ENEMY_SLOTS;
+ const slot = isMetalBeak ? {x: 68, y: 41} : slots[idx % slots.length];
+ const ngScale = ngPlus > 0 ? 1.2 : 1;
  const isBoss = Boolean(isMetalBeak || raw.boss || raw.id === 'masked_leader' || raw.id === 'overseer' || raw.id === 'grizz');
  const ctHpMul = !ctScale ? 1 : nonLethal ? 1.85 : isMetalBeak ? 3.2 : isBoss ? 2.6 : 2.35;
  const baseHp = Number(raw.maxHp ?? raw.hp ?? 10);
@@ -468,9 +478,13 @@ export function createCtBattle({
  });
 
  const enemyNgScale = alreadyScaled ? 0 : ngPlus;
+ const hasGiantBoss = (enemies || []).some(e => e && (e.id === 'metal_beak' || e.bossRole === 'metal_beak'));
+ let escortIdx = 0;
  const enemyUnits = (enemies || []).map((e, i) => {
   const startAtb = contact === 'ambush' ? 4 + i * 3 : contact === 'spotted' ? 72 - i * 4 : 18 + i * 5;
-  return makeCtEnemy(e, i, startAtb, enemyNgScale, {ctScale, nonLethal});
+  const isBossUnit = e && (e.id === 'metal_beak' || e.bossRole === 'metal_beak');
+  const slotIdx = isBossUnit ? 0 : (hasGiantBoss ? escortIdx++ : i);
+  return makeCtEnemy(e, slotIdx, startAtb, enemyNgScale, {ctScale, nonLethal, hasGiantBoss});
  });
 
  // Add Fleck Braziers as targetable battlefield objects when present

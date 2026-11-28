@@ -10870,25 +10870,88 @@ function ctSpeedMultiplier(){
  return 1.0;
 }
 
+const ctActorPoses=new Map(); // unitId -> {pose, timer}
+const ctRecentlyHitTimers=new Map(); // unitId -> timer
+
+function setCtActorPose(unitId,pose,ms=360){
+ const prev=ctActorPoses.get(unitId);
+ if(prev?.timer)clearTimeout(prev.timer);
+ const dur=Math.max(180,Math.round(ms/ctSpeedMultiplier()));
+ const timer=setTimeout(()=>{
+  ctActorPoses.delete(unitId);
+  if(ctBattle)renderCtActors();
+ },dur);
+ ctActorPoses.set(unitId,{pose,timer});
+ if(ctBattle)renderCtActors();
+}
+
+function markCtRecentlyHit(unitId,ms=1800){
+ const prev=ctRecentlyHitTimers.get(unitId);
+ if(prev)clearTimeout(prev);
+ const node=document.querySelector(`#ct-actors .ct-actor[data-ct-id="${unitId}"]`);
+ node?.classList.add('is-recently-hit');
+ const t=setTimeout(()=>{
+  ctRecentlyHitTimers.delete(unitId);
+  const n=document.querySelector(`#ct-actors .ct-actor[data-ct-id="${unitId}"]`);
+  n?.classList.remove('is-recently-hit');
+ },ms);
+ ctRecentlyHitTimers.set(unitId,t);
+}
+
+function ctActorHeightPx(kind,u){
+ if(u.isBrazier)return 66;
+ if(kind==='lantern')return 54;
+ const id=String(u.id||'').toLowerCase();
+ const cls=String(u.cls||'').toLowerCase();
+ if(kind==='hero'){
+  const pose=ctActorPoses.get(u.id)?.pose;
+  const spreadMul=(pose==='attack'||pose==='skill')?1.22:1;
+  if(id==='gylfie')return Math.round(78*spreadMul);
+  if(id==='primrose'||id==='eglantine')return Math.round(84*spreadMul);
+  if(id==='twilight')return Math.round(112*spreadMul);
+  return Math.round(96*spreadMul); // Soren, Digger, Otulissa — agile Chrono Trigger hero scale!
+ }
+ if(id==='metal_beak'||u.bossRole==='metal_beak')return 224; // Towering Chrono Trigger Final Boss!
+ if(u.boss||cls.includes('commander')||cls.includes('warlord')||cls.includes('leader')||id.includes('krag')||id.includes('grizz')||id.includes('overseer')||id.includes('frost_beak')||id.includes('masked_leader')||id.includes('crowboss')||id.includes('jatt')||id.includes('jutt'))return 154;
+ if(id.includes('crow')||id.includes('skua')||id.includes('scav'))return 122;
+ if(id==='bramble'||id==='finch')return 90; // Prologue fellow owlets match Soren's scale!
+ return 138; // Armored Pure One Soldiers, Tenders, St. Aggie Guards clearly bigger than young owlets!
+}
+
 function ctHeroBattleSprite(u){
+ const pose=ctActorPoses.get(u.id)?.pose;
+ const c=castOf(u.id);
+ if(pose==='attack'&&c.battleAttack&&hasAsset(c.battleAttack))return c.battleAttack;
+ if(pose==='skill'){
+  const sk=c.battleSkill||(u.id==='soren'?'battle-soren-gust.webp':u.id==='gylfie'?'battle-gylfie-echo.webp':null);
+  if(sk&&hasAsset(sk))return sk;
+  if(c.battleAttack&&hasAsset(c.battleAttack))return c.battleAttack;
+ }
+ if(pose==='hurt'&&c.battleHurt&&hasAsset(c.battleHurt))return c.battleHurt;
  const promo=promoInfoFor(u.id);
  if(promo?.art){
+  const pBattle='battle-'+promo.art+'.webp';
+  if(hasAsset(pBattle))return pBattle;
   const pReady=promo.art+'-ready.webp';
   if(hasAsset(pReady))return pReady;
-  const pPort=promo.art+'-portrait.webp';
-  if(hasAsset(pPort))return pPort;
  }
- const c=castOf(u.id);
  return pickAsset(c.battle,pickAsset(c.sprite,c.portrait));
 }
 
 function ctEnemyBattleSprite(e){
- if((e.id==='metal_beak'||e.bossRole==='metal_beak')&&!e.ironMask&&hasAsset('battle-metalbeak-unmasked.webp')){
-  return 'battle-metalbeak-unmasked.webp';
+ const pose=ctActorPoses.get(e.id)?.pose;
+ const id=String(e.id||'');
+ if(id==='metal_beak'||e.bossRole==='metal_beak'){
+  if(pose==='attack'&&hasAsset('battle-metal-beak-attack.webp'))return 'battle-metal-beak-attack.webp';
+  if(!e.ironMask&&hasAsset('battle-metal-beak-cracked.webp'))return 'battle-metal-beak-cracked.webp';
+  if(hasAsset('battle-metal-beak-ready.webp'))return 'battle-metal-beak-ready.webp';
  }
  const c=castOf(e.id);
- const baseKey=c.battle||c.sprite||c.portrait||'battle-guard.webp';
- return pickAsset(baseKey,'battle-guard.webp');
+ if(pose==='attack'&&c.battleAttack&&hasAsset(c.battleAttack))return c.battleAttack;
+ if(pose==='skill'&&id.includes('tender')&&hasAsset('battle-pure-one-tender-cast.webp'))return 'battle-pure-one-tender-cast.webp';
+ if(pose==='skill'&&c.battleAttack&&hasAsset(c.battleAttack))return c.battleAttack;
+ const baseKey=c.battle||c.sprite||c.portrait||'battle-guard-ready.webp';
+ return pickAsset(baseKey,'battle-guard-ready.webp');
 }
 
 function updateCtTopControls(){
@@ -10901,28 +10964,31 @@ function updateCtTopControls(){
  }
  if(spdBtn){
   const mul=ctSpeedMultiplier();
-  spdBtn.textContent=(mul===1?'1×':mul===1.5?'1.5×':'2×')+' SPD';
+  spdBtn.textContent=(mul===1?'1×':mul===1.5?'1.5×':'2×');
  }
  if($('atb-mode-select'))$('atb-mode-select').value=curMode;
 }
 
-function setCtBanner(text,variant='normal',holdMs=2200){
+function setCtBanner(text,variant='normal',holdMs=1650){
  const el=$('ct-top-banner');
  if(!el)return;
- el.textContent=text||'✦ ACTIVE TIME BATTLE ✦';
+ if(!text){el.hidden=true;return;}
+ el.hidden=false;
+ el.textContent=text;
  el.classList.toggle('is-warn',variant==='warn');
  el.classList.toggle('is-combo',variant==='combo');
  if(ctUi.bannerTimer){clearTimeout(ctUi.bannerTimer);ctUi.bannerTimer=null;}
  if(holdMs>0){
   ctUi.bannerTimer=setTimeout(()=>{
-   if(!ctBattle||ctBattle.status!=='playing')return;
+   if(!ctBattle||ctBattle.status!=='playing'){el.hidden=true;return;}
    const mb=ctBattle.enemies.find(e=>!e.ko&&e.telegraph);
    if(mb){
-    el.textContent=`⚠ ${mb.name.toUpperCase()} PREPARING ${mb.telegraph.name} (${mb.telegraph.secLeft.toFixed(1)}s) — STUN TO INTERRUPT!`;
+    el.hidden=false;
+    el.textContent=`⚠ ${mb.name.toUpperCase()}: ${mb.telegraph.name} (${mb.telegraph.secLeft.toFixed(1)}s) — STUN!`;
     el.classList.add('is-warn');
     el.classList.remove('is-combo');
    }else{
-    el.textContent=ctSession?.defaultBanner||`✦ ${ctBattle.title.toUpperCase()} ✦`;
+    el.hidden=true;
     el.classList.remove('is-warn','is-combo');
    }
   },holdMs);
@@ -10932,22 +10998,27 @@ function setCtBanner(text,variant='normal',holdMs=2200){
 function updateCtObjectivePill(){
  const el=$('ct-obj-pill');
  if(!el||!ctBattle)return;
- if(ctBattle.holdTargetSec>0){
+ const boss=ctBattle.enemies.find(e=>!e.ko&&(e.boss||e.id==='metal_beak'));
+ if(boss){
+  const pct=Math.max(0,Math.min(100,Math.round((boss.hp/Math.max(1,boss.maxHp))*100)));
+  el.hidden=false;
+  el.innerHTML=`<span>${boss.name.toUpperCase()}</span><span class="ct-boss-bar-wrap"><b style="width:${pct}%"></b></span><span>${boss.hp}/${boss.maxHp}</span>`;
+ }else if(ctBattle.holdTargetSec>0){
   const rem=Math.max(0,Math.ceil(ctBattle.holdTargetSec-ctBattle.elapsedSec));
+  el.hidden=false;
   el.textContent=`HOLD THE LINE · ${rem}s`;
  }else if(ctBattle.fleckObjective&&activeBraziers(ctBattle).length>0){
-  el.textContent=`SMASH BRAZIERS (${activeBraziers(ctBattle).length} LEFT)`;
+  el.hidden=false;
+  el.textContent=`BRAZIERS LEFT: ${activeBraziers(ctBattle).length}`;
  }else if(ctBattle.lanterns.length>0){
   const lit=ctBattle.lanterns.filter(l=>l.lit).length;
-  el.textContent=`LANTERNS ${lit}/${ctBattle.lanterns.length} LIT`;
- }else if(ctBattle.bossWin){
-  el.textContent='DEFEAT METAL BEAK';
+  el.hidden=false;
+  el.textContent=`LANTERNS ${lit}/${ctBattle.lanterns.length}`;
  }else if(ctBattle.isTrial){
-  const rem=Math.max(0,Math.ceil(ctBattle.trialLimitSec-ctBattle.elapsedSec));
+  el.hidden=false;
   el.textContent=`TRIAL · ${Math.floor(ctBattle.elapsedSec)}s / ${Math.round(ctBattle.trialLimitSec)}s`;
  }else{
-  const left=livingCombatEnemies(ctBattle).length+ctBattle.pendingEnemies.length;
-  el.textContent=`FOES REMAINING: ${left}`;
+  el.hidden=true;
  }
 }
 
@@ -11051,66 +11122,68 @@ function spawnCtVfx(kind,{fromX=22,fromY=50,toX=70,toY=50,radius=18}={}){
  const g=document.createElementNS(ns,'g');
  let html='';
  if(kind==='slash'||kind==='enemy_slash'){
-  const col=kind==='enemy_slash'?'#ff6b6b':'#ffe680';
-  const col2=kind==='enemy_slash'?'#fca5a5':'#ffffff';
+  const col=kind==='enemy_slash'?'#ff5e6c':'#ffe066';
+  const glow=kind==='enemy_slash'?'rgba(239,68,68,0.55)':'rgba(251,191,36,0.55)';
   html=
-   `<path class="ct-vfx-slash" d="M ${toX-8} ${toY-9} Q ${toX} ${toY-2} ${toX+9} ${toY+9}" stroke="${col}" stroke-width="2.1"/>`+
-   `<path class="ct-vfx-slash" d="M ${toX-5} ${toY-11} Q ${toX+2} ${toY-3} ${toX+11} ${toY+6}" stroke="${col2}" stroke-width="1.15"/>`+
-   `<path class="ct-vfx-slash" d="M ${toX-10} ${toY-5} Q ${toX-1} ${toY+2} ${toX+7} ${toY+11}" stroke="${col}" stroke-width="1.4"/>`;
+   `<path class="ct-vfx-slash" d="M ${toX-5.5} ${toY-7} Q ${toX+1} ${toY-1} ${toX+5.5} ${toY+7.5}" stroke="${glow}" stroke-width="1.05"/>`+
+   `<path class="ct-vfx-slash" d="M ${toX-5.5} ${toY-7} Q ${toX+1} ${toY-1} ${toX+5.5} ${toY+7.5}" stroke="#ffffff" stroke-width="0.34"/>`+
+   `<path class="ct-vfx-slash" d="M ${toX-2.8} ${toY-9} Q ${toX+3.2} ${toY-2.2} ${toX+7.5} ${toY+5.5}" stroke="${col}" stroke-width="0.58"/>`+
+   `<path class="ct-vfx-slash" d="M ${toX-7.5} ${toY-4} Q ${toX-1.5} ${toY+2} ${toX+3} ${toY+9}" stroke="${col}" stroke-width="0.52"/>`+
+   `<polygon class="ct-vfx-star" points="${toX},${toY-4.2} ${toX+1.1},${toY-1.1} ${toX+4.2},${toY} ${toX+1.1},${toY+1.1} ${toX},${toY+4.2} ${toX-1.1},${toY+1.1} ${toX-4.2},${toY} ${toX-1.1},${toY-1.1}" fill="#ffffff" opacity="0.95"/>`;
  }else if(kind==='cyclone'){
-  const r=Math.max(12,Math.min(28,radius));
+  const r=Math.max(11,Math.min(25,radius));
   html=
-   `<circle class="ct-vfx-vortex" cx="${toX}" cy="${toY}" r="${r}" stroke="#6ee7b7" stroke-width="1.6" stroke-dasharray="10 6"/>`+
-   `<circle class="ct-vfx-vortex" cx="${toX}" cy="${toY}" r="${r*0.64}" stroke="#fde047" stroke-width="1.4" stroke-dasharray="7 5"/>`+
-   `<circle class="ct-vfx-ring" cx="${toX}" cy="${toY}" r="${r*1.12}" stroke="#a7f3d0" stroke-width="0.9"/>`;
+   `<circle class="ct-vfx-vortex" cx="${toX}" cy="${toY}" r="${r}" stroke="#6ee7b7" stroke-width="0.7" stroke-dasharray="9 5"/>`+
+   `<circle class="ct-vfx-vortex" cx="${toX}" cy="${toY}" r="${r*0.64}" stroke="#fde047" stroke-width="0.6" stroke-dasharray="6 4"/>`+
+   `<circle class="ct-vfx-ring" cx="${toX}" cy="${toY}" r="${r*1.08}" stroke="#d1fae5" stroke-width="0.38"/>`;
  }else if(kind==='star'||kind==='interrupt'){
   const col=kind==='interrupt'?'#ffe066':'#93c5fd';
-  const r=kind==='interrupt'?24:Math.max(14,radius);
+  const r=kind==='interrupt'?20:Math.max(12,radius);
   html=
-   `<circle class="ct-vfx-ring" cx="${toX}" cy="${toY}" r="${r}" stroke="${col}" stroke-width="1.8"/>`+
-   `<circle class="ct-vfx-ring" cx="${toX}" cy="${toY}" r="${r*0.58}" stroke="#fff7cc" stroke-width="1.2"/>`+
-   `<polygon class="ct-vfx-star" points="${toX},${toY-14} ${toX+3.5},${toY-3.5} ${toX+14},${toY} ${toX+3.5},${toY+3.5} ${toX},${toY+14} ${toX-3.5},${toY+3.5} ${toX-14},${toY} ${toX-3.5},${toY-3.5}" fill="${col}" opacity="0.92"/>`;
+   `<circle class="ct-vfx-ring" cx="${toX}" cy="${toY}" r="${r}" stroke="${col}" stroke-width="0.8"/>`+
+   `<circle class="ct-vfx-ring" cx="${toX}" cy="${toY}" r="${r*0.58}" stroke="#fff7cc" stroke-width="0.45"/>`+
+   `<polygon class="ct-vfx-star" points="${toX},${toY-9.5} ${toX+2.1},${toY-2.1} ${toX+9.5},${toY} ${toX+2.1},${toY+2.1} ${toX},${toY+9.5} ${toX-2.1},${toY+2.1} ${toX-9.5},${toY} ${toX-2.1},${toY-2.1}" fill="${col}" opacity="0.94"/>`;
  }else if(kind==='slam'){
-  const r=Math.max(16,radius);
+  const r=Math.max(14,radius);
   html=
-   `<ellipse class="ct-vfx-ring" cx="${toX}" cy="${toY+4}" rx="${r}" ry="${r*0.52}" stroke="#fbbf24" stroke-width="2.2"/>`+
-   `<ellipse class="ct-vfx-ring" cx="${toX}" cy="${toY+4}" rx="${r*0.62}" ry="${r*0.32}" stroke="#fffbeb" stroke-width="1.4"/>`;
+   `<ellipse class="ct-vfx-ring" cx="${toX}" cy="${toY+4}" rx="${r}" ry="${r*0.48}" stroke="#fbbf24" stroke-width="0.95"/>`+
+   `<ellipse class="ct-vfx-ring" cx="${toX}" cy="${toY+4}" rx="${r*0.62}" ry="${r*0.3}" stroke="#fffbeb" stroke-width="0.48"/>`;
  }else if(kind==='sand'){
-  const r=Math.max(15,radius);
+  const r=Math.max(13,radius);
   html=
-   `<circle class="ct-vfx-vortex" cx="${toX}" cy="${toY}" r="${r}" stroke="#f59e0b" stroke-width="2.6" stroke-dasharray="6 4"/>`+
-   `<circle class="ct-vfx-ring" cx="${toX}" cy="${toY}" r="${r*0.7}" stroke="#fde68a" stroke-width="2.0" stroke-dasharray="3 4"/>`;
+   `<circle class="ct-vfx-vortex" cx="${toX}" cy="${toY}" r="${r}" stroke="#f59e0b" stroke-width="1.0" stroke-dasharray="5 4"/>`+
+   `<circle class="ct-vfx-ring" cx="${toX}" cy="${toY}" r="${r*0.7}" stroke="#fde68a" stroke-width="0.7" stroke-dasharray="3 4"/>`;
  }else if(kind==='beam'){
   const dx=toX-fromX,dy=toY-fromY,len=Math.hypot(dx,dy)||1;
   const ex=fromX+(dx/len)*105,ey=fromY+(dy/len)*105;
   html=
-   `<line class="ct-vfx-beam" x1="${fromX}" y1="${fromY}" x2="${ex}" y2="${ey}" stroke="rgba(56,189,248,0.55)" stroke-width="7.5"/>`+
-   `<line class="ct-vfx-beam" x1="${fromX}" y1="${fromY}" x2="${ex}" y2="${ey}" stroke="#e0f2fe" stroke-width="2.1"/>`+
-   `<circle class="ct-vfx-ring" cx="${toX}" cy="${toY}" r="13" stroke="#7dd3fc" stroke-width="1.4"/>`;
+   `<line class="ct-vfx-beam" x1="${fromX}" y1="${fromY}" x2="${ex}" y2="${ey}" stroke="rgba(56,189,248,0.52)" stroke-width="2.4"/>`+
+   `<line class="ct-vfx-beam" x1="${fromX}" y1="${fromY}" x2="${ex}" y2="${ey}" stroke="#f0f9ff" stroke-width="0.7"/>`+
+   `<circle class="ct-vfx-ring" cx="${toX}" cy="${toY}" r="10" stroke="#7dd3fc" stroke-width="0.6"/>`;
  }else if(kind==='fire'){
-  const r=Math.max(14,radius);
+  const r=Math.max(12,radius);
   html=
-   `<circle class="ct-vfx-ring" cx="${toX}" cy="${toY}" r="${r}" stroke="#f97316" stroke-width="2.4"/>`+
-   `<circle class="ct-vfx-star" cx="${toX}" cy="${toY}" r="${r*0.52}" fill="rgba(251,146,60,0.68)"/>`+
-   `<circle class="ct-vfx-mote" cx="${toX-5}" cy="${toY-3}" r="2.2" fill="#fef08a"/>`+
-   `<circle class="ct-vfx-mote" cx="${toX+6}" cy="${toY-5}" r="2.6" fill="#fb923c"/>`+
-   `<circle class="ct-vfx-mote" cx="${toX}" cy="${toY-8}" r="1.9" fill="#ffffff"/>`;
+   `<circle class="ct-vfx-ring" cx="${toX}" cy="${toY}" r="${r}" stroke="#f97316" stroke-width="0.95"/>`+
+   `<circle class="ct-vfx-star" cx="${toX}" cy="${toY}" r="${r*0.44}" fill="rgba(251,146,60,0.55)"/>`+
+   `<circle class="ct-vfx-mote" cx="${toX-4}" cy="${toY-3}" r="1.2" fill="#fef08a"/>`+
+   `<circle class="ct-vfx-mote" cx="${toX+5}" cy="${toY-4}" r="1.4" fill="#fb923c"/>`+
+   `<circle class="ct-vfx-mote" cx="${toX}" cy="${toY-7}" r="1.0" fill="#ffffff"/>`;
  }else if(kind==='dart'){
   html=
-   `<line class="ct-vfx-beam" x1="${fromX}" y1="${fromY}" x2="${toX+10}" y2="${toY}" stroke="#a5f3fc" stroke-width="2.4"/>`+
-   `<line class="ct-vfx-beam" x1="${fromX}" y1="${fromY-3}" x2="${toX+8}" y2="${toY-3}" stroke="#ffffff" stroke-width="1.1"/>`+
-   `<circle class="ct-vfx-ring" cx="${toX}" cy="${toY}" r="11" stroke="#67e8f9" stroke-width="1.5"/>`;
+   `<line class="ct-vfx-beam" x1="${fromX}" y1="${fromY}" x2="${toX+8}" y2="${toY}" stroke="#a5f3fc" stroke-width="0.95"/>`+
+   `<line class="ct-vfx-beam" x1="${fromX}" y1="${fromY-2.2}" x2="${toX+6}" y2="${toY-2.2}" stroke="#ffffff" stroke-width="0.4"/>`+
+   `<circle class="ct-vfx-ring" cx="${toX}" cy="${toY}" r="8" stroke="#67e8f9" stroke-width="0.6"/>`;
  }else if(kind==='heal'){
   html=
-   `<circle class="ct-vfx-ring" cx="${toX}" cy="${toY}" r="13" stroke="#6ee7b7" stroke-width="1.6"/>`+
-   `<circle class="ct-vfx-mote" cx="${toX-6}" cy="${toY}" r="1.8" fill="#a7f3d0"/>`+
-   `<circle class="ct-vfx-mote" cx="${toX+6}" cy="${toY-2}" r="2.1" fill="#fde68a"/>`+
-   `<circle class="ct-vfx-mote" cx="${toX}" cy="${toY-6}" r="2.2" fill="#ffffff"/>`;
+   `<circle class="ct-vfx-ring" cx="${toX}" cy="${toY}" r="11" stroke="#6ee7b7" stroke-width="0.7"/>`+
+   `<circle class="ct-vfx-mote" cx="${toX-5}" cy="${toY}" r="1.0" fill="#a7f3d0"/>`+
+   `<circle class="ct-vfx-mote" cx="${toX+5}" cy="${toY-2}" r="1.2" fill="#fde68a"/>`+
+   `<circle class="ct-vfx-mote" cx="${toX}" cy="${toY-6}" r="1.1" fill="#ffffff"/>`;
  }else if(kind==='enemy_aoe'){
   html=
-   `<path class="ct-vfx-slash" d="M 88 18 L 12 84" stroke="#ef4444" stroke-width="4.5"/>`+
-   `<path class="ct-vfx-slash" d="M 82 14 L 8 76" stroke="#fca5a5" stroke-width="2.0"/>`+
-   `<circle class="ct-vfx-ring" cx="22" cy="52" r="26" stroke="#f87171" stroke-width="2.2"/>`;
+   `<path class="ct-vfx-slash" d="M 86 20 Q 50 48 12 82" stroke="rgba(239,68,68,0.65)" stroke-width="1.6"/>`+
+   `<path class="ct-vfx-slash" d="M 84 18 Q 48 46 10 78" stroke="#fecaca" stroke-width="0.55"/>`+
+   `<circle class="ct-vfx-ring" cx="24" cy="56" r="22" stroke="#f87171" stroke-width="0.85"/>`;
  }
  g.innerHTML=html;
  svg.appendChild(g);
@@ -11224,13 +11297,23 @@ function renderCtActors(){
   if(!wantedIds.has(child.dataset.ctId))child.remove();
  }
 
+ const foesAlive=livingEnemies(ctBattle);
+ const heroesAlive=livingHeroes(ctBattle);
+ const avgEnemyX=foesAlive.length?foesAlive.reduce((s,e)=>s+e.bx,0)/foesAlive.length:70;
+ const avgHeroX=heroesAlive.length?heroesAlive.reduce((s,h)=>s+h.bx,0)/heroesAlive.length:25;
+
  for(const {kind,u} of allEntities){
   let el=host.querySelector(`.ct-actor[data-ct-id="${u.id}"]`);
   if(!el){
    el=document.createElement('div');
    el.className='ct-actor';
    el.dataset.ctId=u.id;
-   el.innerHTML='<div class="ct-actor-badges"></div><div class="ct-sprite-wrap"></div><div class="ct-actor-plate"><div class="ct-actor-name-tag"></div><div class="ct-mini-hp"><b></b></div></div>';
+   el.innerHTML=
+    '<div class="ct-target-tag"><div class="ct-target-arrow">▼</div><div class="ct-target-pill"><div class="ct-target-name"></div><div class="ct-mini-hp"><b></b></div></div></div>'+
+    '<div class="ct-actor-badges"></div>'+
+    '<div class="ct-ground-shadow" aria-hidden="true"></div>'+
+    '<div class="ct-turn-ring" aria-hidden="true"></div>'+
+    '<div class="ct-sprite-wrap"></div>';
    el.addEventListener('mouseenter',()=>{
     if(ctUi.menu==='target'&&ctTargetsForPending().some(t=>t.id===u.id)){
      ctUi.aimTargetId=u.id;
@@ -11256,17 +11339,24 @@ function renderCtActors(){
      sfx.tick();
      renderCtBottomHud();
     }else if(kind==='enemy'&&!u.ko&&ctUi.activeActorId&&ctUi.menu==='root'){
-     // Quick-attack clicking directly on an enemy when a hero is READY!
      performCtHeroAction({heroId:ctUi.activeActorId,kind:'attack',targetId:u.id});
     }
    });
    host.appendChild(el);
   }
 
+  const hPx=ctActorHeightPx(kind,u);
+  el.style.setProperty('--ct-h',hPx+'px');
   if(!el.classList.contains('is-dashing')){
    el.style.left=u.bx+'%';
    el.style.top=u.by+'%';
+   el.style.zIndex=String(Math.max(2,Math.round(u.by)));
   }
+
+  // Dynamic Chrono Trigger facing: heroes face toward enemy pack (right), enemies face toward heroes (left)!
+  const faceRight=kind==='hero'?(avgEnemyX>=u.bx):(avgHeroX>u.bx);
+  el.classList.toggle('is-face-right',faceRight);
+  el.classList.toggle('is-face-left',!faceRight);
   el.classList.toggle('is-hero',kind==='hero');
   el.classList.toggle('is-enemy',kind==='enemy'&&!u.isBrazier);
   el.classList.toggle('is-boss',Boolean(u.boss||u.id==='metal_beak'));
@@ -11297,16 +11387,15 @@ function renderCtActors(){
    if(img.dataset.spKey!==spKey){img.dataset.spKey=spKey;img.src=url;}
   }
 
-  // Name & mini HP bar
-  const nameTag=el.querySelector('.ct-actor-name-tag');
+  // Floating target tag (hidden unless aimed, hovered, recently hit, or objective!)
+  const nameTag=el.querySelector('.ct-target-name');
   const hpFill=el.querySelector('.ct-mini-hp>b');
-  nameTag.textContent=kind==='lantern'?(u.lit?u.name:`${u.name} (OUT)`):`${u.name} ${u.hp}/${u.maxHp}`;
+  if(nameTag)nameTag.textContent=kind==='lantern'?(u.lit?u.name:`${u.name} (OUT)`):`${u.name} ${u.hp}/${u.maxHp}`;
   const pct=Math.max(0,Math.min(100,Math.round(((u.hp||0)/Math.max(1,u.maxHp||1))*100)));
-  hpFill.style.width=pct+'%';
+  if(hpFill)hpFill.style.width=pct+'%';
 
-  // Status badges
+  // Status badges (only active statuses — NO READY clutter floating over heroes!)
   const badges=[];
-  if(kind==='hero'&&!u.ko&&u.atb>=100)badges.push('<span class="ct-badge is-ready">READY</span>');
   if(u.ironMask&&!u.ko)badges.push('<span class="ct-badge is-mask">IRON MASK</span>');
   if(u.telegraph&&!u.ko)badges.push(`<span class="ct-badge is-telegraph">⚠ ${u.telegraph.name} ${u.telegraph.secLeft.toFixed(1)}s</span>`);
   if(u.stunSec>0&&!u.ko)badges.push(`<span class="ct-badge is-stun">STUN ${u.stunSec.toFixed(1)}s</span>`);
@@ -11314,7 +11403,7 @@ function renderCtActors(){
   if(u.shieldHits>0&&!u.ko)badges.push('<span class="ct-badge">SHIELD</span>');
   const badgeBox=el.querySelector('.ct-actor-badges');
   const bHtml=badges.join('');
-  if(badgeBox.innerHTML!==bHtml)badgeBox.innerHTML=bHtml;
+  if(badgeBox&&badgeBox.innerHTML!==bHtml)badgeBox.innerHTML=bHtml;
  }
 }
 
@@ -11327,12 +11416,11 @@ function renderCtPartyRows(){
    row=document.createElement('div');
    row.className='ct-party-row';
    row.dataset.heroId=h.id;
-   const portKey=promoPortraitFor(h.id)||castOf(h.id).portrait;
    row.innerHTML=
-    `<div class="ct-p-who"><img src="${asset(portKey)}" alt=""><div><div class="ct-p-name"></div><div class="ct-p-sub"></div></div></div>`+
-    `<div class="ct-p-hp"><span class="ct-p-hp-txt"></span><div class="ct-p-hp-bar"><b></b></div></div>`+
+    `<div class="ct-p-name"></div>`+
+    `<div class="ct-p-hp"></div>`+
     `<div class="ct-p-mp"></div>`+
-    `<div class="ct-atb-wrap"><div class="ct-atb-bar"><b class="ct-atb-fill"></b></div><div class="ct-atb-lbl"><span class="ct-atb-st"></span><span class="ct-atb-pct"></span></div></div>`;
+    `<div class="ct-atb-wrap"><div class="ct-atb-bar"><b class="ct-atb-fill"></b></div><span class="ct-atb-st"></span></div>`;
    row.addEventListener('click',()=>{
     if(!ctBattle||ctBattle.status!=='playing')return;
     if(ctUi.menu==='target'&&ctTargetsForPending().some(t=>t.id===h.id)){
@@ -11356,17 +11444,14 @@ function renderCtPartyRows(){
   row.classList.toggle('is-selected-actor',isReady&&ctUi.activeActorId===h.id);
   row.classList.toggle('is-ko',Boolean(h.ko));
   row.querySelector('.ct-p-name').textContent=h.name;
-  row.querySelector('.ct-p-sub').textContent=`LV ${h.lv||1} · ${h.cls||'OWL'}`;
   const hpPct=Math.max(0,Math.min(100,Math.round((h.hp/Math.max(1,h.maxHp))*100)));
   const hpBox=row.querySelector('.ct-p-hp');
   hpBox.classList.toggle('is-low',hpPct<=30);
-  row.querySelector('.ct-p-hp-txt').textContent=`${h.hp}/${h.maxHp}`;
-  row.querySelector('.ct-p-hp-bar>b').style.width=hpPct+'%';
+  hpBox.textContent=`${h.hp}/${h.maxHp}`;
   row.querySelector('.ct-p-mp').textContent=`${h.mp}/${h.maxMp}`;
   const atbPct=Math.max(0,Math.min(100,Math.round(h.atb)));
   row.querySelector('.ct-atb-fill').style.width=atbPct+'%';
-  row.querySelector('.ct-atb-st').textContent=h.ko?'DOWN':h.stunSec>0?'STUN':isReady?'★ READY':'CHARGING';
-  row.querySelector('.ct-atb-pct').textContent=h.ko?'0%':`${atbPct}%`;
+  row.querySelector('.ct-atb-st').textContent=h.ko?'DOWN':h.stunSec>0?'STUN':isReady?'READY':`${atbPct}%`;
  }
 }
 
@@ -11592,9 +11677,11 @@ function handleCtEvents(events){
   if(ev.type==='attack'){
    const tgt=ctBattle.enemies.find(e=>e.id===ev.targetId);
    if(tgt){
+    setCtActorPose(ev.actorId,'attack',380);
     choreographCtStrike(ev.actorId,tgt.bx,tgt.by,{leap:false,fromEnemy:false});
     spawnCtVfx('slash',{fromX:actor?.bx??22,fromY:actor?.by??50,toX:tgt.bx,toY:tgt.by});
     if(ev.hit){
+     markCtRecentlyHit(tgt.id);
      pulseCtActorAnim(tgt.id,'is-hit-shake',280);
      pulseCtStageShake(Boolean(ev.crit||ev.maskBroken));
      sfx.hit?.(ev.crit);
@@ -11613,7 +11700,6 @@ function handleCtEvents(events){
      spawnCtPopup(tgt.bx,tgt.by,'MISS','miss');
     }
    }
-   if(ev.banner)setCtBanner(ev.banner,'normal',1500);
   }else if(ev.type==='tech'||ev.type==='dual'||ev.type==='triple'){
    const spec=ev.type==='dual'?CT_DUAL_TECHS[ev.techId]:ev.type==='triple'?CT_TRIPLE_TECHS[ev.techId]:CT_TECHS[ev.techId];
    const vfxKind=ctVfxKindForTech(ev.techId,spec);
@@ -11621,13 +11707,14 @@ function handleCtEvents(events){
    const primaryTarget=firstHit?[...ctBattle.enemies,...ctBattle.heroes,...ctBattle.lanterns].find(u=>u.id===firstHit.targetId):null;
    const tx=primaryTarget?.bx??72,ty=primaryTarget?.by??50;
 
+   for(const pid of (ev.participants||[ev.actorId]))setCtActorPose(pid,'skill',460);
    if(ev.type==='dual'||ev.type==='triple'){
     choreographCtCombo(ev.participants||[ev.actorId],tx,ty);
     flashCtScreen(vfxKind==='beam'?'cyan':'gold');
     pulseCtStageShake(true);
     sfx.combo?.();
     showCtComboCutin(ev.techName,ev.cutin,ev.actorId);
-    setCtBanner(`✦ ${ev.techName.toUpperCase()} — ${ev.banner}`,'combo',2400);
+    setCtBanner(ev.techName,'combo',2200);
    }else{
     if(vfxKind==='slam'||vfxKind==='dart'||vfxKind==='fire'){
      choreographCtStrike(ev.actorId,tx,ty,{leap:vfxKind==='slam'});
@@ -11641,7 +11728,7 @@ function handleCtEvents(events){
     else if(vfxKind==='heal')sfx.heal?.();
     else if(vfxKind==='star')sfx.echo?.();
     else sfx.magic?.();
-    setCtBanner(`✦ ${ev.techName.toUpperCase()} — ${ev.banner}`,'normal',1900);
+    setCtBanner(ev.techName,'normal',1500);
    }
 
    // Fire signature animated SVG Spell VFX at target(s)
@@ -11664,6 +11751,7 @@ function handleCtEvents(events){
     }else if(h.heal>0){
      spawnCtPopup(target.bx,target.by,`+${h.heal}`,'heal');
     }else if(h.hit){
+     markCtRecentlyHit(target.id);
      pulseCtActorAnim(target.id,'is-hit-shake',300);
      if(h.crit)pulseCtStageShake(false);
      spawnCtPopup(target.bx,target.by,h.crit?`${h.dmg}!`:String(h.dmg),h.crit?'crit':'dmg');
@@ -11672,14 +11760,14 @@ function handleCtEvents(events){
       flashCtScreen('gold');
       pulseCtStageShake(true);
       spawnCtVfx('interrupt',{toX:target.bx,toY:target.by});
-      setCtBanner(`⚡ ${target.name.toUpperCase()}’S SWOOP INTERRUPTED! ⚡`,'combo',2800);
+      setCtBanner(`⚡ ${target.name} — INTERRUPTED! ⚡`,'combo',2400);
       spawnCtPopup(target.bx,target.by-12,'⚡ INTERRUPTED! ⚡','crit');
      }
      if(h.maskBroken){
       sfx.interrupt?.();
       flashCtScreen('gold');
       spawnCtVfx('interrupt',{toX:target.bx,toY:target.by});
-      setCtBanner('✦ METAL BEAK’S IRON MASK SHATTERS! ✦','combo',2800);
+      setCtBanner('✦ IRON MASK SHATTERED! ✦','combo',2400);
       spawnCtPopup(target.bx,target.by-10,'MASK SHATTERED!','crit');
      }
     }else if(h.hit===false){
@@ -11695,22 +11783,24 @@ function handleCtEvents(events){
     else if(ev.heal)spawnCtPopup(target.bx,target.by,`+${ev.heal} HP`,'heal');
     else if(ev.mpHeal)spawnCtPopup(target.bx,target.by,`+${ev.mpHeal} MP`,'info');
    }
-   if(ev.banner)setCtBanner(ev.banner,'normal',1600);
+   setCtBanner(CT_ITEMS[ev.itemId]?.name||'Item','normal',1300);
   }else if(ev.type==='boss_phase'){
    sfx.warn?.();
    flashCtScreen('crimson');
    pulseCtStageShake(true);
-   setCtBanner(ev.banner,'warn',4000);
+   setCtBanner('⚠ IRON SWOOP INCOMING — STUN TO INTERRUPT!','warn',4000);
    const mb=ctBattle.enemies.find(e=>e.id===ev.actorId);
    if(mb)spawnCtPopup(mb.bx,mb.by,'⚠ IRON SWOOP!','crit');
   }else if(ev.type==='enemy_attack'){
    const tgt=ctBattle.heroes.find(h=>h.id===ev.targetId);
    if(tgt){
+    setCtActorPose(ev.actorId,'attack',380);
     choreographCtStrike(ev.actorId,tgt.bx,tgt.by,{fromEnemy:true});
     spawnCtVfx('enemy_slash',{fromX:actor?.bx??72,fromY:actor?.by??50,toX:tgt.bx,toY:tgt.by});
     if(ev.blocked){
      spawnCtPopup(tgt.bx,tgt.by,'SHIELDED!','info');
     }else if(ev.hit){
+     setCtActorPose(tgt.id,'hurt',300);
      pulseCtActorAnim(tgt.id,'is-hit-shake',280);
      pulseCtStageShake(Boolean(ev.crit));
      sfx.hit?.(ev.crit);
@@ -11721,45 +11811,51 @@ function handleCtEvents(events){
     }
    }
   }else if(ev.type==='enemy_aoe'){
+   setCtActorPose(ev.actorId,'attack',460);
    pulseCtActorAnim(ev.actorId,'is-lunge-left',360);
    flashCtScreen('crimson');
    pulseCtStageShake(true);
    spawnCtVfx('enemy_aoe',{});
-   setCtBanner(ev.banner||'ENEMY SWOOP!','warn',2400);
+   setCtBanner(ev.techName||'IRON SWOOP!','warn',2100);
    sfx.heavyImpact?.();
    for(const h of (ev.hits||[])){
     const tgt=ctBattle.heroes.find(u=>u.id===h.targetId);
     if(tgt){
+     setCtActorPose(tgt.id,'hurt',320);
      pulseCtActorAnim(tgt.id,'is-hit-shake',320);
      spawnCtPopup(tgt.bx,tgt.by,(h.blocked||h.blockedByWard)?'SHIELD!':`-${h.dmg}`,(h.blocked||h.blockedByWard)?'info':'crit');
     }
    }
   }else if(ev.type==='enemy_heal'){
+   setCtActorPose(ev.actorId,'skill',420);
    const tgt=ctBattle.enemies.find(e=>e.id===ev.targetId);
    if(tgt){
+    markCtRecentlyHit(tgt.id);
     spawnCtVfx('heal',{toX:tgt.bx,toY:tgt.by});
     spawnCtPopup(tgt.bx,tgt.by,`+${ev.heal}`,'heal');
    }
-   if(ev.banner)setCtBanner(ev.banner,'normal',1500);
+   setCtBanner('Tender’s Mend','normal',1300);
   }else if(ev.type==='enemy_buff'||ev.type==='brazier_pulse'||ev.type==='reinforcement'){
    if(ev.type==='brazier_pulse')flashCtScreen('crimson');
-   if(ev.banner)setCtBanner(ev.banner,'warn',1900);
+   if(ev.banner)setCtBanner(ev.banner,'warn',1700);
   }else if(ev.type==='lantern_hit'){
+   setCtActorPose(ev.actorId,'attack',360);
    const ln=ctBattle.lanterns.find(l=>l.id===ev.targetId);
    if(ln){
     spawnCtVfx('enemy_slash',{toX:ln.bx,toY:ln.by});
     spawnCtPopup(ln.bx,ln.by,ev.snuffed?'SNUFFED!':`-${ev.dmg}`,'crit');
    }
-   if(ev.snuffed){sfx.warn?.();setCtBanner(`⚠ ${ln?.name||'LANTERN'} SNUFFED! Use Soren’s Relight!`,'warn',2600);}
+   if(ev.snuffed){sfx.warn?.();setCtBanner(`⚠ ${ln?.name||'LANTERN'} SNUFFED!`,'warn',2400);}
   }else if(ev.type==='burn'){
    const tgt=ctBattle.enemies.find(e=>e.id===ev.targetId);
    if(tgt){
+    markCtRecentlyHit(tgt.id);
     spawnCtVfx('fire',{toX:tgt.bx,toY:tgt.by,radius:10});
     spawnCtPopup(tgt.bx,tgt.by,`-${ev.dmg} 🔥`,'dmg');
    }
   }else if(ev.type==='flee'){
    sfx.escape?.();
-   setCtBanner(ev.banner||'THE BAND TAKES WING!','combo',1400);
+   setCtBanner('Taking Wing!','combo',1300);
   }
  }
 }
@@ -11853,7 +11949,12 @@ function stopCtBattleUI(){
  if(ctUi.bannerTimer){clearTimeout(ctUi.bannerTimer);ctUi.bannerTimer=null;}
  for(const t of ctDashReturnTimers.values())clearTimeout(t);
  ctDashReturnTimers.clear();
+ for(const v of ctActorPoses.values())if(v?.timer)clearTimeout(v.timer);
+ ctActorPoses.clear();
+ for(const t of ctRecentlyHitTimers.values())clearTimeout(t);
+ ctRecentlyHitTimers.clear();
  ctUi.cutinActive=false;
+ $('ct-top-banner')&&($('ct-top-banner').hidden=true);
  $('ct-vfx-svg')&&($('ct-vfx-svg').innerHTML='');
  $('ct-screen-flash')&&($('ct-screen-flash').hidden=true);
  $('ct-combo-cutin')&&($('ct-combo-cutin').hidden=true);
@@ -12174,10 +12275,13 @@ function startCtBattleFromState(spec,{battleId,mapBg,bannerText,onFinish,canFlee
  $('ct-party-rows')&&($('ct-party-rows').innerHTML='');
 
  updateCtTopControls();
- const openingBanner=contact==='ambush'
-  ?'✦ AMBUSH! FIRST STRIKE — BAND ATB CHARGED! ✦'
-  :(contact==='spotted'?'⚠ SPOTTED! PATROL STRIKES FIRST!':ctSession.defaultBanner);
- setCtBanner(openingBanner,contact==='spotted'?'warn':'combo',2200);
+ if(contact==='ambush'){
+  setCtBanner('✦ AMBUSH! FIRST STRIKE — BAND ATB CHARGED! ✦','combo',1600);
+ }else if(contact==='spotted'){
+  setCtBanner('⚠ SPOTTED! PATROL STRIKES FIRST!','warn',1600);
+ }else{
+  setCtBanner('', 'normal', 0);
+ }
  renderCtActors();
  renderCtBottomHud();
 

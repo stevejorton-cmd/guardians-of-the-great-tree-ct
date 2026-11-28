@@ -355,18 +355,18 @@
     <div id="ct-arena-bg" class="ct-arena-bg"></div>
     <div class="ct-arena-scrim" aria-hidden="true"></div>
 
-    <!-- TOP CHRONO TRIGGER SKILL BANNER + CONTROLS -->
+    <!-- MINIMAL CHRONO TRIGGER TOP OVERLAY (CLEAN OPEN SKY — NAMEPLATE ONLY DURING SKILLS!) -->
     <div class="ct-top-bar">
-     <div id="ct-obj-pill" class="ct-win ct-obj-pill">DEFEAT ALL FOES</div>
-     <div id="ct-top-banner" class="ct-win ct-top-banner" aria-live="polite">✦ ACTIVE TIME BATTLE ✦</div>
+     <div id="ct-obj-pill" class="ct-win ct-obj-pill" hidden></div>
+     <div id="ct-top-banner" class="ct-win ct-top-banner" hidden aria-live="polite"></div>
      <div class="ct-top-controls">
-      <button id="ct-atb-mode-btn" class="ct-win ct-pill-btn" type="button" title="Toggle WAIT (pauses ATB in Tech/Item menus) vs ACTIVE mode">WAIT</button>
-      <button id="ct-speed-btn" class="ct-win ct-pill-btn" type="button" title="Toggle ATB speed (1× / 1.5× / 2×)">1× SPD</button>
-      <button id="ct-help-btn" class="ct-win ct-pill-btn" type="button" title="Chrono ATB Battle Guide">?</button>
+      <button id="ct-atb-mode-btn" class="ct-mini-pill" type="button" title="Toggle WAIT (pauses ATB in Tech/Item menus) vs ACTIVE mode">WAIT</button>
+      <button id="ct-speed-btn" class="ct-mini-pill" type="button" title="Toggle ATB speed (1× / 1.5× / 2×)">1×</button>
+      <button id="ct-help-btn" class="ct-mini-pill" type="button" title="Chrono ATB Battle Guide">?</button>
      </div>
     </div>
 
-    <!-- SEAMLESS ON-MAP BATTLEFIELD: SVG SPATIAL AOE LAYER + SPELL VFX + ACTORS + POPUPS -->
+    <!-- OPEN PAINTED BATTLEFIELD: SVG SPATIAL AOE LAYER + ACTORS + SPELL VFX + POPUPS -->
     <div id="ct-field" class="ct-field">
      <svg id="ct-aoe-svg" class="ct-aoe-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
      <div id="ct-actors" class="ct-actors"></div>
@@ -381,52 +381,52 @@
      <div id="ct-combo-cutin-banner" class="ct-combo-cutin-banner">✦ ECHOING GALE ✦</div>
     </div>
 
-    <!-- CLASSIC CHRONO TRIGGER SAPPHIRE BOTTOM HUD -->
+    <!-- AUTHENTIC SLIM SNES CHRONO TRIGGER UNIFIED BOTTOM SAPPHIRE WINDOW -->
     <div id="ct-hud-bottom" class="ct-hud-bottom">
-     <!-- LEFT: COMMAND / TECH / ITEM / TARGET BOX -->
-     <div id="ct-cmd-box" class="ct-win ct-cmd-box">
-      <div class="ct-cmd-head">
-       <span id="ct-actor-name" class="ct-actor-name">Waiting for ATB…</span>
-       <button id="ct-switch-ready" type="button" class="ct-mini-btn" hidden title="Switch to another ready owl (Tab)">TAB ⇄</button>
-       <button id="ct-cmd-back" type="button" class="ct-mini-btn" hidden title="Back (Esc)">← ESC</button>
-      </div>
-      <!-- Primary 4 commands -->
-      <div id="ct-root-cmds" class="ct-root-cmds" role="menu" aria-label="Battle commands">
-       <button type="button" class="ct-cmd-btn is-focus" data-ctcmd="attack">⚔ ATTACK</button>
-       <button type="button" class="ct-cmd-btn" data-ctcmd="tech">✦ TECH</button>
-       <button type="button" class="ct-cmd-btn" data-ctcmd="item">❖ ITEM</button>
-       <button type="button" class="ct-cmd-btn" data-ctcmd="flee" id="ct-cmd-flee">➤ FLEE</button>
-      </div>
-      <!-- Tech submenu with Single / Dual / Triple tabs -->
-      <div id="ct-tech-panel" class="ct-sub-panel" hidden>
-       <div class="ct-tech-tabs" role="tablist">
-        <button type="button" class="ct-tech-tab is-active" data-cttab="single">SINGLE</button>
-        <button type="button" class="ct-tech-tab" data-cttab="dual">DUAL</button>
-        <button type="button" class="ct-tech-tab" data-cttab="triple">TRIPLE</button>
+     <div class="ct-win ct-snes-dock">
+      <!-- LEFT PANE: CLASSIC CHRONO TRIGGER VERTICAL COMMAND LIST -->
+      <div id="ct-cmd-box" class="ct-cmd-box">
+       <div class="ct-cmd-head">
+        <span id="ct-actor-name" class="ct-actor-name">Waiting…</span>
+        <button id="ct-switch-ready" type="button" class="ct-mini-btn" hidden title="Switch ready owl (Tab)">TAB ⇄</button>
+        <button id="ct-cmd-back" type="button" class="ct-mini-btn" hidden title="Back (Esc)">← ESC</button>
        </div>
-       <div id="ct-tech-list" class="ct-sub-list" role="menu"></div>
+       <div id="ct-root-cmds" class="ct-root-cmds" role="menu" aria-label="Battle commands">
+        <button type="button" class="ct-cmd-btn is-focus" data-ctcmd="attack"><span class="ct-ptr">▸</span>Attack</button>
+        <button type="button" class="ct-cmd-btn" data-ctcmd="tech"><span class="ct-ptr">▸</span>Tech</button>
+        <button type="button" class="ct-cmd-btn" data-ctcmd="item"><span class="ct-ptr">▸</span>Item</button>
+        <button type="button" class="ct-cmd-btn" data-ctcmd="flee" id="ct-cmd-flee"><span class="ct-ptr">▸</span>Flee</button>
+       </div>
+       <div id="ct-tech-panel" class="ct-sub-panel" hidden>
+        <div class="ct-tech-tabs" role="tablist">
+         <button type="button" class="ct-tech-tab is-active" data-cttab="single">SINGLE</button>
+         <button type="button" class="ct-tech-tab" data-cttab="dual">DUAL</button>
+         <button type="button" class="ct-tech-tab" data-cttab="triple">TRIPLE</button>
+        </div>
+        <div id="ct-tech-list" class="ct-sub-list" role="menu"></div>
+       </div>
+       <div id="ct-item-panel" class="ct-sub-panel" hidden>
+        <div id="ct-item-list" class="ct-sub-list" role="menu"></div>
+       </div>
+       <div id="ct-target-panel" class="ct-target-panel" hidden>
+        <div id="ct-target-title" class="ct-target-title">Choose a target</div>
+        <div id="ct-target-desc" class="ct-target-desc">Click or use ↑/↓ + Enter</div>
+        <div id="ct-target-list" class="ct-target-list"></div>
+       </div>
       </div>
-      <!-- Item submenu -->
-      <div id="ct-item-panel" class="ct-sub-panel" hidden>
-       <div id="ct-item-list" class="ct-sub-list" role="menu"></div>
-      </div>
-      <!-- Target selection hint -->
-      <div id="ct-target-panel" class="ct-target-panel" hidden>
-       <div id="ct-target-title" class="ct-target-title">Choose a target</div>
-       <div id="ct-target-desc" class="ct-target-desc">Hover or use ↑/↓ to aim the AoE ring, then Click or press Enter.</div>
-       <div id="ct-target-list" class="ct-target-list"></div>
-      </div>
-     </div>
 
-     <!-- RIGHT: 3-OWL CHRONO TRIGGER HP / MP / ATB GAUGE WINDOW -->
-     <div id="ct-party-box" class="ct-win ct-party-box">
-      <div class="ct-party-hdr">
-       <span>ACTIVE TRIO</span>
-       <span>HP</span>
-       <span>MP</span>
-       <span>ATB</span>
+      <div class="ct-dock-divider" aria-hidden="true"></div>
+
+      <!-- RIGHT PANE: CLASSIC CHRONO TRIGGER 3-ROW NAME / HP / MP / ATB TABLE -->
+      <div id="ct-party-box" class="ct-party-box">
+       <div class="ct-party-hdr">
+        <span>NAME</span>
+        <span>HP</span>
+        <span>MP</span>
+        <span>ATB</span>
+       </div>
+       <div id="ct-party-rows" class="ct-party-rows"></div>
       </div>
-      <div id="ct-party-rows" class="ct-party-rows"></div>
      </div>
     </div>
    </div>

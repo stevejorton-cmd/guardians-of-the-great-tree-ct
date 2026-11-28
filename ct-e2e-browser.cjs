@@ -359,6 +359,13 @@ async function run() {
       return {phase: 'stage2_won', status: b.status};
      }
      if (b.battleId === 'siegeCouncilHollow') {
+      if (!window.__ctBossShotTaken && ${JSON.stringify(Boolean(!online && process.env.CT_BOSS_SCREENSHOT_PATH))}) {
+       window.__ctBossShotTaken = true;
+       for (let i = 0; i < 40 && b.heroes[0].atb < 100; i++) window.ctTick(250);
+       const row = document.querySelector('#ct-party-rows .ct-party-row[data-hero-id="soren"]');
+       if (row) row.click();
+       return {phase: 'stage3_screenshot'};
+      }
       const mb = b.enemies.find(e => e.id === 'metal_beak');
       const soren = b.heroes.find(h => h.id === 'soren');
       const hasCoalStrike = Boolean(soren && (soren.techs || []).includes('coal_strike'));
@@ -402,6 +409,10 @@ async function run() {
     return {phase: 'wait', epSeen: Boolean(window.getStoryFlags()?.epilogueSeen)};
    `);
    lastPhase = tick.phase;
+   if (tick.phase === 'stage3_screenshot' && !online && process.env.CT_BOSS_SCREENSHOT_PATH) {
+    await new Promise(r => setTimeout(r, 200));
+    await screenshot(process.env.CT_BOSS_SCREENSHOT_PATH);
+   }
    if (tick.phase === 'stage1_won') stage1Seen = true;
    if (tick.phase === 'stage2_won') stage2Seen = true;
    if (tick.phase === 'stage3_won') stage3Results = tick;
