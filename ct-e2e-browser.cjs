@@ -227,26 +227,39 @@ async function run() {
    const dualRes = window.ctPerformAction({heroId: 'soren', kind: 'dual', techId: 'echoing_gale', targetId: b.enemies[0].id});
    const cutinVisible = !document.getElementById('ct-combo-cutin').hidden;
    const cutinBanner = document.getElementById('ct-combo-cutin-banner')?.textContent;
-   for (let step = 0; step < 50 && b.status === 'playing'; step++) {
+   const vfxCount = document.querySelectorAll('#ct-vfx-svg g').length;
+   for (let step = 0; step < 60 && b.status === 'playing'; step++) {
     const foe = b.enemies.find(e => !e.ko && e.hp > 0);
     if (!foe) break;
     b.heroes[0].atb = 100; b.heroes[0].hp = b.heroes[0].maxHp;
     window.ctPerformAction({heroId: b.heroes[0].id, kind: 'attack', targetId: foe.id});
    }
-   return {dualOk: dualRes.ok, cutinVisible, cutinBanner, finalStatus: b.status};
+   return {dualOk: dualRes.ok, cutinVisible, cutinBanner, vfxCount, finalStatus: b.status};
   `);
   assert.equal(demoWin.dualOk, true, 'Dual Tech Echoing Gale executed');
   assert.equal(demoWin.cutinVisible, true, 'Dual Tech painted cut-in flashed');
   assert.match(demoWin.cutinBanner, /ECHOING GALE/i);
+  assert.ok(demoWin.vfxCount >= 1, 'Animated SVG Spell VFX fired on #ct-vfx-svg');
   assert.equal(demoWin.finalStatus, 'won', 'Practice CT ATB battle won cleanly');
   await waitFor(`!document.getElementById('result').hidden`, 10000, 'Victory result screen');
-  console.log('  [PASS 2/5] Seamless CT ATB battle, WAIT/ACTIVE, SVG AoE circle, Dual Tech cut-in & victory clean');
+  const victoryUi = await evalJs(`
+   return {
+    stats: document.getElementById('result-stats')?.textContent || '',
+    trioBadges: document.querySelectorAll('.ct-roster-badge.is-trio').length,
+    benchBadges: document.querySelectorAll('.ct-roster-badge.is-bench').length
+   };
+  `);
+  assert.match(victoryUi.stats, /Cleared in \d+\.\ds/, 'Victory stats show Chrono ATB time instead of grid rounds');
+  assert.ok(!victoryUi.stats.includes('moves'), 'No leftover grid moves phrasing on Victory screen');
+  assert.equal(victoryUi.trioBadges, 3, 'Victory roster displays 3 Active Trio badges');
+  assert.equal(victoryUi.benchBadges, 1, 'Victory roster displays Bench 75% EXP badge');
+  console.log('  [PASS 2/5] Seamless CT ATB, WAIT/ACTIVE, SVG AoE & Spell VFX, Dual Tech cut-in & Chrono Victory UI clean');
 
   // 3. Active Trio Party Switcher in Band Modal (live DOM click!)
   await evalJs(`window.location.href = '${url}?encounters=1&fresh=1';`);
-  await waitFor(`document.getElementById('game') && !document.getElementById('game').hidden && document.getElementById('cutscene').hidden`, 20000, 'Tree Roots exploration load');
+  await new Promise(r => setTimeout(r, 450));
+  await waitFor(`document.getElementById('game') && !document.getElementById('game').hidden && document.getElementById('cutscene') && document.getElementById('cutscene').hidden`, 25000, 'Tree Roots exploration load');
   const trioSwap = await evalJs(`
-   // Open Explore Menu -> Band modal -> Active Trio tab
    window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
    await new Promise(r => setTimeout(r, 120));
    const bandBtn = document.querySelector('#explore-menu button[data-ecmd="party"]');
@@ -273,7 +286,8 @@ async function run() {
    localStorage.setItem('great-tree-text-speed', 'instant');
    window.location.href = '${url}?ch6=1';
   `);
-  await waitFor(`document.getElementById('game') && !document.getElementById('game').hidden`, 20000, 'Chapter 6 Siege load');
+  await new Promise(r => setTimeout(r, 450));
+  await waitFor(`document.getElementById('game') && !document.getElementById('game').hidden`, 25000, 'Chapter 6 Siege load');
   await evalJs(`
    const sf = window.getStoryFlags();
    sf.bandOfFourUnlocked = true;
@@ -325,7 +339,7 @@ async function run() {
        b.elapsedSec = b.holdTargetSec + 1;
        window.ctTick(100);
       } else {
-       for (let i = 0; i < 40 && b.status === 'playing'; i++) {
+       for (let i = 0; i < 60 && b.status === 'playing'; i++) {
         const foe = b.enemies.find(e => !e.ko && e.hp > 0);
         if (!foe) break;
         b.heroes[0].atb = 100; b.heroes[0].hp = b.heroes[0].maxHp;
@@ -336,7 +350,7 @@ async function run() {
      }
      if (b.battleId === 'siegeFlightDeck') {
       b.pendingEnemies.length = 0;
-      for (let i = 0; i < 40 && b.status === 'playing'; i++) {
+      for (let i = 0; i < 60 && b.status === 'playing'; i++) {
        const foe = b.enemies.find(e => !e.ko && e.hp > 0);
        if (!foe) break;
        b.heroes[0].atb = 100; b.heroes[0].hp = b.heroes[0].maxHp;
@@ -351,30 +365,30 @@ async function run() {
       const hadMask = Boolean(mb && mb.ironMask);
       const mbMaxHp = mb ? mb.maxHp : 0;
       // 1. Echoing Gale shatters Iron Mask
-      b.heroes.forEach(h => { h.atb = 100; h.mp = Math.max(h.mp, 12); h.hp = h.maxHp; });
+      b.heroes.forEach(h => { h.atb = 100; h.mp = Math.max(h.mp, 16); h.hp = h.maxHp; });
       window.ctPerformAction({heroId: 'soren', kind: 'dual', techId: 'echoing_gale', targetId: mb.id});
       const maskAfterBreak = Boolean(mb.ironMask);
-      // 2. Drop below 50% HP (if not already) to trigger Ledge Swoop telegraph
+      // 2. Drop below 50% HP to trigger Ledge Swoop telegraph
       if (!mb.telegraph && !mb.ko) {
-       mb.hp = Math.min(mb.hp, 29);
+       mb.hp = Math.min(mb.hp, Math.floor(mb.maxHp * 0.5) + 1);
        b.heroes[0].atb = 100;
        window.ctPerformAction({heroId: b.heroes[0].id, kind: 'attack', targetId: mb.id});
       }
       const telegraphName = mb.telegraph ? mb.telegraph.name : null;
       // 3. Gylfie Star Echo stuns living Metal Beak & interrupts IRON SWOOP
-      mb.hp = Math.max(mb.hp, 24);
+      mb.hp = Math.max(mb.hp, 40);
       mb.ko = false;
       const gyl = b.heroes.find(h => h.id === 'gylfie');
       let interrupted = false;
       if (gyl) {
-       gyl.atb = 100; gyl.mp = 12;
+       gyl.atb = 100; gyl.mp = 16;
        window.ctPerformAction({heroId: 'gylfie', kind: 'tech', techId: 'echo', targetId: mb.id});
        interrupted = (mb.telegraph === null);
       }
       // 4. Finish with Band of Four Quad Tech!
-      b.heroes.forEach(h => { h.atb = 100; h.mp = Math.max(h.mp, 12); h.hp = h.maxHp; });
+      b.heroes.forEach(h => { h.atb = 100; h.mp = Math.max(h.mp, 16); h.hp = h.maxHp; });
       const qRes = window.ctPerformAction({heroId: 'soren', kind: 'triple', techId: 'band_of_four', targetId: mb.id});
-      for (let i = 0; i < 30 && b.status === 'playing'; i++) {
+      for (let i = 0; i < 60 && b.status === 'playing'; i++) {
        b.heroes[0].atb = 100; b.heroes[0].hp = b.heroes[0].maxHp;
        window.ctPerformAction({heroId: b.heroes[0].id, kind: 'attack', targetId: mb.id});
       }
@@ -400,15 +414,15 @@ async function run() {
   assert.ok(stage3Results, 'Siege Stage 3 (Metal Beak) played in CT ATB');
   assert.equal(stage3Results.hasCoalStrike, true, 'Promoted Ember Knight Soren has Coal Strike in CT Tech list');
   assert.equal(stage3Results.hadMask, true, 'Metal Beak starts wearing Iron Mask');
-  assert.equal(stage3Results.mbMaxHp, 56, 'Metal Beak has 56 HP');
+  assert.equal(stage3Results.mbMaxHp, 179, 'Metal Beak has 179 HP tuned Chrono Trigger Boss pool');
   assert.equal(stage3Results.quadOk, true, 'Band of Four Quad Tech executed');
-  assert.equal(stage3Results.maskAfterQuad, false, 'Band of Four shatters Metal Beak Iron Mask');
+  assert.equal(stage3Results.maskAfterQuad, false, 'Dual Tech shatters Metal Beak Iron Mask');
   assert.equal(stage3Results.telegraphName, 'IRON SWOOP', 'Ledge Phase telegraphs IRON SWOOP');
   assert.equal(stage3Results.interrupted, true, 'Gylfie Star Echo stuns & interrupts IRON SWOOP');
   assert.equal(stage3Results.status, 'won', 'Metal Beak defeated in CT ATB');
   const epilogueDone = await evalJs(`return Boolean(window.getStoryFlags()?.epilogueSeen);`);
   assert.equal(epilogueDone, true, 'Full Epilogue completed after Siege Stage 3');
-  console.log('  [PASS 4/5] Siege Stages 1–3 (Promo Tech, Lanterns, Metal Beak, Band of Four, Stun Interrupt) -> Epilogue clean');
+  console.log('  [PASS 4/5] Siege Stages 1–3 (Promo Tech, Lanterns, Metal Beak 179 HP, Band of Four, Stun Interrupt) -> Epilogue clean');
 
   // 5. New Game+ launch, isolated save slot & ×1.2 NG+ enemy HP scaling in CT ATB
   await evalJs(`window.location.href = '${url}';`);

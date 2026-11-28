@@ -200,10 +200,13 @@ test('CT ATB: Fleck Braziers, Lantern Relight, Guardian revive, Classic/Hard def
  assert.equal(rl.ok, true);
  assert.equal(lb.lanterns[0].lit, true, 'Soren Relight rekindles snuffed Lantern-Hollow');
 
- // NG+ ×1.2 HP & ATT scaling
- const ngB = createCtBattle({heroes: SAMPLE_HEROES, enemies: [{id: 'e1', name: 'Soldier', hp: 14, att: 10, def: 6, agi: 8}], ngPlus: 1});
+ // NG+ ×1.2 HP & ATT scaling (unscaled exact check + Chrono Trigger scaled check)
+ const ngB = createCtBattle({heroes: SAMPLE_HEROES, enemies: [{id: 'e1', name: 'Soldier', hp: 14, att: 10, def: 6, agi: 8}], ngPlus: 1, ctScale: false});
  assert.equal(ngB.enemies[0].hp, Math.round(14 * 1.2));
  assert.equal(ngB.enemies[0].att, Math.round(10 * 1.2));
+ const ngScaled = createCtBattle({heroes: SAMPLE_HEROES, enemies: [{id: 'e1', name: 'Soldier', hp: 14, att: 10, def: 6, agi: 8}], ngPlus: 1, ctScale: true});
+ assert.equal(ngScaled.enemies[0].hp, Math.round(14 * 2.35 * 1.2));
+ assert.equal(ngScaled.heroes[0]._origMaxHp, 22);
 
  // Trial Gold grading
  ngB.elapsedSec = 20;

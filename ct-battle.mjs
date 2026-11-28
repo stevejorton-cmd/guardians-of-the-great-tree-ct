@@ -332,12 +332,18 @@ function defaultSpellsForOwl(h) {
  return [...new Set(base.filter(id => Boolean(CT_TECHS[id])))];
 }
 
-function makeCtHero(raw, idx, initialAtb, hasLanterns) {
+function makeCtHero(raw, idx, initialAtb, hasLanterns, {ctScale = true} = {}) {
  const slot = HERO_SLOTS[idx % HERO_SLOTS.length];
- const maxHp = Math.max(8, Number(raw.maxHp ?? raw.hp ?? 15));
- const hp = Math.max(1, Math.min(maxHp, Number(raw.hp ?? maxHp)));
- const maxMp = Math.max(4, Number(raw.maxMp ?? raw.mp ?? 6));
- const mp = Math.max(0, Math.min(maxMp, Number(raw.mp ?? maxMp)));
+ const origMaxHp = Math.max(8, Number(raw.maxHp ?? raw.hp ?? 15));
+ const origHp = Math.max(1, Math.min(origMaxHp, Number(raw.hp ?? origMaxHp)));
+ const origMaxMp = Math.max(4, Number(raw.maxMp ?? raw.mp ?? 6));
+ const origMp = Math.max(0, Math.min(origMaxMp, Number(raw.mp ?? origMaxMp)));
+ const hpMul = ctScale ? 1.55 : 1;
+ const mpMul = ctScale ? 1.45 : 1;
+ const maxHp = Math.round(origMaxHp * hpMul);
+ const hp = Math.max(1, Math.min(maxHp, Math.round(origHp * hpMul)));
+ const maxMp = Math.round(origMaxMp * mpMul);
+ const mp = Math.max(0, Math.min(maxMp, Math.round(origMp * mpMul)));
  const spells = defaultSpellsForOwl(raw);
  if (hasLanterns && raw.id === 'soren' && !spells.includes('relight')) spells.push('relight');
  return {
@@ -347,6 +353,10 @@ function makeCtHero(raw, idx, initialAtb, hasLanterns) {
   maxHp,
   mp,
   maxMp,
+  _origMaxHp: origMaxHp,
+  _origMaxMp: origMaxMp,
+  _hpMul: hpMul,
+  _mpMul: mpMul,
   att: Math.max(4, Number(raw.att ?? 8)),
   def: Math.max(1, Number(raw.def ?? 4)),
   agi: Math.max(3, Number(raw.agi ?? 6)),
@@ -374,13 +384,15 @@ function makeCtHero(raw, idx, initialAtb, hasLanterns) {
  };
 }
 
-function makeCtEnemy(raw, idx, initialAtb, ngPlus = 0) {
+function makeCtEnemy(raw, idx, initialAtb, ngPlus = 0, {ctScale = true, nonLethal = false} = {}) {
  const slot = ENEMY_SLOTS[idx % ENEMY_SLOTS.length];
- const scale = ngPlus > 0 ? 1.2 : 1;
- const baseHp = Number(raw.maxHp ?? raw.hp ?? 10);
- const maxHp = Math.max(5, Math.round(baseHp * scale));
- const att = Math.max(3, Math.round(Number(raw.att ?? 6) * scale));
+ const ngScale = ngPlus > 0 ? 1.2 : 1;
  const isMetalBeak = raw.id === 'metal_beak' || raw.bossRole === 'metal_beak';
+ const isBoss = Boolean(isMetalBeak || raw.boss || raw.id === 'masked_leader' || raw.id === 'overseer' || raw.id === 'grizz');
+ const ctHpMul = !ctScale ? 1 : nonLethal ? 1.85 : isMetalBeak ? 3.2 : isBoss ? 2.6 : 2.35;
+ const baseHp = Number(raw.maxHp ?? raw.hp ?? 10);
+ const maxHp = Math.max(8, Math.round(baseHp * ctHpMul * ngScale));
+ const att = Math.max(3, Math.round(Number(raw.att ?? 6) * ngScale));
  return {
   ...structuredClone(raw),
   side: 'enemy',
@@ -404,6 +416,7 @@ function makeCtEnemy(raw, idx, initialAtb, ngPlus = 0) {
   ironMask: Boolean(isMetalBeak || raw.ironMask),
   maskHits: 0,
   ledgePhase: false,
+  ledgeTurns: 0,
   telegraph: null, // { name, secLeft, power, shape }
   ko: false,
   ngPlusScaled: ngPlus > 0
@@ -432,6 +445,7 @@ export function createCtBattle({
  storyFlags = {},
  ngPlus = 0,
  alreadyScaled = false,
+ ctScale = true,
  seed = 20261127,
  canFlee = false,
  isTrial = false,
@@ -449,28 +463,29 @@ export function createCtBattle({
  });
 
  const heroUnits = trioRaw.map((h, i) => {
-  const startAtb = contact === 'ambush' ? 88 - i * 4 : contact === 'spotted' ? 12 + i * 4 : 38 - i * 6 + Math.min(18, (h.agi || 6));
-  return makeCtHero(h, i, startAtb, hasLanterns);
+  const startAtb = contact === 'ambush' ? 88 - i * 4 : contact === 'spotted' ? 12 + i * 4 : 26 - i * 5 + Math.min(14, (h.agi || 6));
+  return makeCtHero(h, i, startAtb, hasLanterns, {ctScale});
  });
 
  const enemyNgScale = alreadyScaled ? 0 : ngPlus;
  const enemyUnits = (enemies || []).map((e, i) => {
-  const startAtb = contact === 'ambush' ? 4 + i * 3 : contact === 'spotted' ? 68 - i * 4 : 20 + i * 5;
-  return makeCtEnemy(e, i, startAtb, enemyNgScale);
+  const startAtb = contact === 'ambush' ? 4 + i * 3 : contact === 'spotted' ? 72 - i * 4 : 18 + i * 5;
+  return makeCtEnemy(e, i, startAtb, enemyNgScale, {ctScale, nonLethal});
  });
 
  // Add Fleck Braziers as targetable battlefield objects when present
  const activeBraziers = (fleckSources || []).filter(src => src && src.active !== false);
  activeBraziers.forEach((src, i) => {
   const bSlot = BRAZIER_SLOTS[i % BRAZIER_SLOTS.length];
+  const brHp = ctScale ? 26 : 12;
   enemyUnits.push({
    id: src.id || `brazier_${i + 1}`,
    name: src.name || 'Fleck Brazier',
    cls: 'BRAZIER',
    side: 'enemy',
    isBrazier: true,
-   hp: 12,
-   maxHp: 12,
+   hp: brHp,
+   maxHp: brHp,
    att: 0,
    def: 2,
    agi: 3,
@@ -953,6 +968,7 @@ export function executeHeroAction(b, {heroId, kind = 'attack', techId = null, it
     let anyHit = false;
     let maskBroken = false;
     let maskBlocked = false;
+    let interrupted = false;
     for (let hIdx = 0; hIdx < hitsCount; hIdx++) {
      const res = calcDamage(b, hero, foe, {
       power: spec.power || 1.2,
@@ -981,7 +997,10 @@ export function executeHeroAction(b, {heroId, kind = 'attack', techId = null, it
      if (!foe.ko) {
       if (spec.stunSec) {
        foe.stunSec = Math.max(foe.stunSec || 0, spec.stunSec);
-       if (foe.telegraph) foe.telegraph = null; // Interrupt Metal Beak's telegraphed swoop!
+       if (foe.telegraph) {
+        foe.telegraph = null; // Interrupt Metal Beak's telegraphed swoop!
+        interrupted = true;
+       }
       }
       if (spec.armorBreak) foe.defBuff = Math.max(-4, (foe.defBuff || 0) - spec.armorBreak);
       if (spec.defDebuff) foe.defBuff = Math.max(-4, (foe.defBuff || 0) - spec.defDebuff);
@@ -1000,6 +1019,7 @@ export function executeHeroAction(b, {heroId, kind = 'attack', techId = null, it
      crit: anyCrit,
      maskBroken,
      maskBlocked,
+     interrupted,
      ko: foe.ko
     });
    }
@@ -1186,14 +1206,14 @@ export function tickAtb(b, dtMs = 100, {menuPaused = false, speedMul = 1} = {}) 
   b.pendingEnemies = remaining;
  }
 
- // Advance hero ATB & status timers
+ // Advance hero ATB & status timers (authentic Chrono Trigger ~4.2-5.5s rhythm)
  for (const h of b.heroes) {
   if (h.ko || h.hp <= 0) continue;
   if (h.stunSec > 0) {
    h.stunSec = Math.max(0, h.stunSec - dtSec);
    continue;
   }
-  const rate = 13 + (h.agi + (h.agiBuff || 0)) * 1.75;
+  const rate = 10.5 + (h.agi + (h.agiBuff || 0)) * 0.95;
   h.atb = Math.min(100, h.atb + rate * dtSec);
  }
 
@@ -1216,7 +1236,7 @@ export function tickAtb(b, dtMs = 100, {menuPaused = false, speedMul = 1} = {}) 
    if (nextTick < prevTick && e.hp > 0) {
     const bd = Math.max(1, e.burnDmg || 2);
     e.hp = Math.max(0, e.hp - bd);
-    if (e.hp === 0) e.ko = true;
+    if (e.hp === 0) { e.ko = true; e.telegraph = null; }
     events.push({type: 'burn', targetId: e.id, dmg: bd, ko: e.ko, banner: `${e.name} takes ${bd} burn damage!`});
     if (e.ko) continue;
    }
@@ -1260,9 +1280,20 @@ export function tickAtb(b, dtMs = 100, {menuPaused = false, speedMul = 1} = {}) 
    continue;
   }
 
-  const rate = e.isBrazier ? 14 : (10 + (e.agi || 5) * 1.45);
+  const rate = e.isBrazier ? 9 : (9 + (e.agi || 5) * 0.9);
   e.atb = Math.min(100, e.atb + rate * dtSec);
   if (e.atb >= 100) {
+   // In Ledge Phase, Metal Beak periodically climbs back to telegraph IRON SWOOP!
+   if (e.ledgePhase && (e.id === 'metal_beak' || e.bossRole === 'metal_beak')) {
+    e.ledgeTurns = (e.ledgeTurns || 0) + 1;
+    if (e.ledgeTurns % 2 === 0) {
+     e.atb = 0;
+     e.bx = 82; e.by = 24;
+     e.telegraph = {name: 'IRON SWOOP', secLeft: 5.8, power: 1.45, shape: 'all_allies'};
+     events.push({type: 'boss_phase', actorId: e.id, banner: '⚠ Metal Beak dives to the high ledge — IRON SWOOP incoming! Stun him!'});
+     continue;
+    }
+   }
    runEnemyTurn(b, e, events);
    if (checkBattleOutcome(b) !== 'playing') break;
   }
@@ -1284,6 +1315,8 @@ export function awardCtBattleExp(b, baseExp = 35) {
    u.lv = (u.lv || 1) + 1;
    lvUps++;
    const g = u.growth || {hp: 2, mp: 1, att: 1, def: 1, agi: 1};
+   if (u._origMaxHp != null) u._origMaxHp += (g.hp || 2);
+   if (u._origMaxMp != null) u._origMaxMp += (g.mp || 1);
    u.maxHp = (u.maxHp || u.hp || 15) + (g.hp || 2);
    u.hp = u.maxHp;
    u.maxMp = (u.maxMp || u.mp || 6) + (g.mp || 1);

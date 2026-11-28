@@ -3774,3 +3774,148 @@ dialog p{margin:8px 0;font-size:.9rem;line-height:1.45}
  background:rgba(24,48,108,.6);border:1px solid rgba(176,208,255,.35);
  font:600 12px/1.45 Georgia,'Times New Roman',serif;color:#dceaff;
 }
+
+/* ============================================================================
+   CHRONO TRIGGER POLISH PASS · SPELL VFX, CHOREOGRAPHY & ENTRANCE ANIMATIONS
+   ============================================================================ */
+.ct-vfx-svg{
+ position:absolute;inset:0;width:100%;height:100%;
+ z-index:9;pointer-events:none;overflow:visible;
+}
+.ct-screen-flash{
+ position:absolute;inset:0;z-index:11;pointer-events:none;
+ background:radial-gradient(circle at 55% 48%, rgba(255,244,196,.72), rgba(255,196,82,.26) 55%, rgba(16,32,78,0) 85%);
+ animation:ctFlashFade .42s ease-out forwards;
+}
+.ct-screen-flash.is-crimson{
+ background:radial-gradient(circle at 55% 48%, rgba(255,120,96,.68), rgba(180,28,28,.28) 58%, rgba(24,4,8,0) 88%);
+}
+.ct-screen-flash.is-cyan{
+ background:radial-gradient(circle at 55% 48%, rgba(165,243,252,.65), rgba(56,189,248,.22) 58%, rgba(8,24,56,0) 88%);
+}
+.ct-screen-flash[hidden]{display:none !important;}
+@keyframes ctFlashFade{0%{opacity:1;}100%{opacity:0;}}
+
+/* Battle Entrance Unsheathe / Wing-Flare Zoom */
+.ct-battle-stage.is-entering .ct-arena-bg{
+ animation:ctArenaZoomIn .48s cubic-bezier(.16,.84,.32,1);
+}
+.ct-battle-stage.is-entering .ct-actor.is-hero{
+ animation:ctHeroSwoopIn .46s cubic-bezier(.18,.88,.32,1.08);
+}
+.ct-battle-stage.is-entering .ct-actor.is-enemy{
+ animation:ctEnemySwoopIn .46s cubic-bezier(.18,.88,.32,1.08);
+}
+.ct-battle-stage.is-entering .ct-hud-bottom{
+ animation:ctHudSlideUp .38s cubic-bezier(.16,.84,.32,1);
+}
+@keyframes ctArenaZoomIn{0%{transform:scale(1.08);filter:brightness(1.38) saturate(1.25);}100%{transform:scale(1);filter:saturate(1.08) contrast(1.04) brightness(.92);}}
+@keyframes ctHeroSwoopIn{0%{opacity:0;transform:translate(-150%,-62%) scale(.82);}100%{opacity:1;transform:translate(-50%,-50%) scale(1);}}
+@keyframes ctEnemySwoopIn{0%{opacity:0;transform:translate(65%,-62%) scale(.82);}100%{opacity:1;transform:translate(-50%,-50%) scale(1);}}
+@keyframes ctHudSlideUp{0%{opacity:0;transform:translateY(34px);}100%{opacity:1;transform:translateY(0);}}
+
+/* Screen Shake (Hit-Stop & Heavy Slam / Combo Impact) */
+.ct-battle-stage.is-shaking{animation:ctStageShake .26s ease-out;}
+.ct-battle-stage.is-heavy-shake{animation:ctStageHeavyShake .44s ease-out;}
+@keyframes ctStageShake{
+ 0%,100%{transform:translate(0,0);}
+ 20%{transform:translate(-4px,2px);}
+ 50%{transform:translate(4px,-2px);}
+ 80%{transform:translate(-2px,1px);}
+}
+@keyframes ctStageHeavyShake{
+ 0%,100%{transform:translate(0,0);}
+ 14%{transform:translate(-8px,4px);}
+ 30%{transform:translate(8px,-5px);}
+ 48%{transform:translate(-6px,-3px);}
+ 66%{transform:translate(5px,3px);}
+ 84%{transform:translate(-3px,1px);}
+}
+
+/* Physical Flight-Dash & Vertical Leap Choreography */
+.ct-actor.is-dashing{
+ transition:left .22s cubic-bezier(.22,.85,.32,1), top .22s cubic-bezier(.22,.85,.32,1), transform .18s ease !important;
+ z-index:10 !important;
+ filter:drop-shadow(0 0 18px rgba(255,226,120,.88));
+}
+.ct-actor.is-leaping .ct-sprite-wrap{
+ transform:translateY(-48px) scale(1.12);
+ filter:drop-shadow(0 28px 18px rgba(0,0,0,.65)) drop-shadow(0 0 16px rgba(255,214,96,.9));
+}
+
+/* Animated SVG Spell VFX Primitives */
+.ct-vfx-slash{
+ stroke-linecap:round;fill:none;
+ stroke-dasharray:40;stroke-dashoffset:40;
+ animation:ctSlashDraw .36s cubic-bezier(.16,.84,.32,1) forwards;
+}
+@keyframes ctSlashDraw{
+ 0%{stroke-dashoffset:40;opacity:1;}
+ 65%{stroke-dashoffset:0;opacity:1;}
+ 100%{stroke-dashoffset:-18;opacity:0;}
+}
+.ct-vfx-ring{
+ fill:none;transform-box:fill-box;transform-origin:center;
+ animation:ctRingExpand .56s cubic-bezier(.14,.82,.26,1) forwards;
+}
+@keyframes ctRingExpand{
+ 0%{transform:scale(.22);opacity:1;}
+ 72%{transform:scale(1.06);opacity:.85;}
+ 100%{transform:scale(1.38);opacity:0;}
+}
+.ct-vfx-vortex{
+ fill:none;transform-box:fill-box;transform-origin:center;
+ animation:ctVortexSpin .66s cubic-bezier(.18,.84,.3,1) forwards;
+}
+@keyframes ctVortexSpin{
+ 0%{transform:scale(.25) rotate(0deg);opacity:1;}
+ 70%{transform:scale(1.12) rotate(240deg);opacity:.9;}
+ 100%{transform:scale(1.35) rotate(360deg);opacity:0;}
+}
+.ct-vfx-beam{
+ stroke-linecap:round;fill:none;
+ animation:ctBeamFlash .48s ease-out forwards;
+}
+@keyframes ctBeamFlash{
+ 0%{opacity:0;stroke-width:1.2;}
+ 20%{opacity:1;}
+ 75%{opacity:.92;}
+ 100%{opacity:0;}
+}
+.ct-vfx-star{
+ transform-box:fill-box;transform-origin:center;
+ animation:ctStarBurst .62s cubic-bezier(.16,.84,.32,1) forwards;
+}
+@keyframes ctStarBurst{
+ 0%{transform:scale(.15) rotate(-35deg);opacity:1;}
+ 45%{transform:scale(1.18) rotate(20deg);opacity:1;}
+ 100%{transform:scale(1.45) rotate(65deg);opacity:0;}
+}
+.ct-vfx-mote{
+ animation:ctMoteRise .72s ease-out forwards;
+}
+@keyframes ctMoteRise{
+ 0%{opacity:0;transform:translateY(6px) scale(.6);}
+ 25%{opacity:1;transform:translateY(0px) scale(1.1);}
+ 100%{opacity:0;transform:translateY(-16px) scale(.7);}
+}
+.ct-vfx-telegraph-pulse{
+ fill:rgba(239,68,68,.12);stroke:#f87171;stroke-width:.75;stroke-dasharray:3 2;
+ transform-box:fill-box;transform-origin:center;
+ animation:ctTelegraphPulse 1.05s ease-in-out infinite;
+}
+@keyframes ctTelegraphPulse{
+ 0%,100%{transform:scale(.94);opacity:.72;}
+ 50%{transform:scale(1.12);opacity:1;}
+}
+
+/* Chrono Trigger Victory Screen Roster Badges */
+.ct-roster-badges{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;}
+.ct-roster-badge{
+ display:inline-block;padding:1px 6px;border-radius:999px;
+ font:700 9.5px/1.25 ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+ letter-spacing:.04em;
+}
+.ct-roster-badge.is-trio{background:rgba(255,214,96,.18);border:1px solid rgba(255,214,96,.62);color:#ffe89c;}
+.ct-roster-badge.is-bench{background:rgba(125,211,252,.14);border:1px solid rgba(125,211,252,.48);color:#bae6fd;}
+.ct-roster-badge.is-lvlup{background:rgba(52,211,153,.22);border:1px solid rgba(110,231,183,.72);color:#a7f3d0;}

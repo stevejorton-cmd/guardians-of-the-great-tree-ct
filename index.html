@@ -366,10 +366,12 @@
      </div>
     </div>
 
-    <!-- SEAMLESS ON-MAP BATTLEFIELD: SVG SPATIAL AOE LAYER + ACTORS + POPUPS -->
+    <!-- SEAMLESS ON-MAP BATTLEFIELD: SVG SPATIAL AOE LAYER + SPELL VFX + ACTORS + POPUPS -->
     <div id="ct-field" class="ct-field">
      <svg id="ct-aoe-svg" class="ct-aoe-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
      <div id="ct-actors" class="ct-actors"></div>
+     <svg id="ct-vfx-svg" class="ct-vfx-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+     <div id="ct-screen-flash" class="ct-screen-flash" hidden aria-hidden="true"></div>
      <div id="ct-popups" class="ct-popups" aria-hidden="true"></div>
     </div>
 
@@ -584,6 +586,7 @@
   <div id="campfire-modal-body" class="campfire-modal-body"></div>
   <footer class="carbon-foot">
    <button id="campfire-rest-btn" type="button" class="carbon-btn carbon-btn-amber">REST &amp; WARM WINGS 🔥</button>
+   <button id="campfire-trio-btn" type="button" class="carbon-btn carbon-btn-secondary" title="Swap which 3 owls fly in your Chrono Trigger Active Trio">ACTIVE TRIO ✦</button>
    <button id="campfire-export-save" type="button" class="carbon-btn carbon-btn-secondary" title="Download your saved chronicle as a JSON file">EXPORT SAVE</button>
    <button id="campfire-import-save" type="button" class="carbon-btn carbon-btn-secondary" title="Restore a saved chronicle from a JSON file">IMPORT SAVE</button>
    <button id="campfire-close-btn" type="button" class="carbon-btn carbon-btn-ghost">RETURN TO CAMP ▸</button>
@@ -612,19 +615,19 @@
  <h2 id="tyto-intro-title">Tyto Forest</h2>
  <video id="tyto-intro-video" playsinline preload="none" aria-label="Animated introduction to Tyto Forest"></video>
  <fieldset id="new-game-rules" class="new-game-rules" hidden>
-  <legend>Battle rules</legend>
+  <legend>Chrono ATB Battle Rules</legend>
   <p id="new-game-ngplus-note" class="new-game-ngplus-note" hidden></p>
   <label class="rule-opt is-selected">
    <input type="radio" name="new-game-defeat-mode" value="guardian" checked>
-   <span><b>Guardian</b> <small class="rule-rec">(recommended)</small> — Only Soren falling ends a battle. Grounded friends can be roused.</span>
+   <span><b>Guardian</b> <small class="rule-rec">(recommended)</small> — KO’d friends can be revived mid-battle with Healing Herbs, Mend Wing, or Rescue Dash.</span>
   </label>
   <label class="rule-opt">
    <input type="radio" name="new-game-defeat-mode" value="classic">
-   <span><b>Classic</b> — Any owl falling ends the battle, as in the original.</span>
+   <span><b>Classic</b> — Any owl falling ends the battle immediately.</span>
   </label>
   <label class="rule-opt">
    <input type="radio" name="new-game-defeat-mode" value="hard">
-   <span><b>Hard</b> — Only Soren falling ends a battle, but grounded friends can’t be roused until the Band rests.</span>
+   <span><b>Hard</b> — Only Soren falling ends the battle, but KO’d friends can’t be revived until the Band rests at camp.</span>
   </label>
  </fieldset>
  <div class="tyto-intro-actions">
