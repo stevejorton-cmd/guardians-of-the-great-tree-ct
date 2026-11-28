@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080e1f">
+<title>Guardians of the Great Tree · Chrono Trigger Edition</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div class="cabinet">
+ <div id="screen" class="screen">
+  <!-- TITLE SCREEN -->
+  <section id="title" class="title-screen">
+   <div class="title-sky"></div>
+   <div class="title-vignette"></div>
+   <div class="title-content">
+    <div class="title-crest">
+     <p class="title-kicker">BOOK ONE · CHRONO TRIGGER EDITION</p>
+     <h1 class="title-logo">Guardians<br><span>of the Great Tree</span></h1>
+     <div class="title-sub">ACTIVE TIME BATTLE 2.0 EDITION</div>
+     <p class="title-ngplus-line" id="title-ngplus-line" hidden></p>
+    </div>
+    <p class="title-blink" id="press-start">▸ PRESS START ◂</p>
+    <div class="sf2-win title-menu" id="title-menu">
+     <button class="sf2-choice is-focus" id="start">NEW GAME (TYTO FOREST)</button>
+     <button class="sf2-choice is-ngplus" id="start-ngplus" hidden>NEW GAME+</button>
+     <button class="sf2-choice" id="resume" hidden>CONTINUE</button>
+     <button class="sf2-choice is-ngplus" id="resume-ngplus" hidden>CONTINUE NG+</button>
+     <button class="sf2-choice" id="title-watch-intro">WATCH INTRO</button>
+     <button class="sf2-choice" id="start-ch1">CHAPTER 1 · ST. AGGIE'S</button>
+     <button class="sf2-choice" id="start-ch2">CHAPTER 2 · KUNEER</button>
+     <button class="sf2-choice" id="start-ch3">CHAPTER 3 · GREAT TREE</button>
+     <button class="sf2-choice" id="start-ch4">CHAPTER 4 · FIRST FIRE</button>
+     <button class="sf2-choice" id="title-help">HOW TO PLAY</button>
+     <div class="title-save-row">
+      <button type="button" class="sf2-choice title-save-btn" id="btn-export-save" title="Download your saved chronicle as a JSON file">EXPORT SAVE</button>
+      <button type="button" class="sf2-choice title-save-btn" id="btn-import-save" title="Restore a saved chronicle from a JSON file">IMPORT SAVE</button>
+     </div>
+    </div>
+    <p class="title-build-id" id="title-build-id">Build: v5.0.7-nest-walk-cam</p>
+   </div>
+  </section>
+
+  <!-- GAMEPLAY STAGE (EXPLORATION, CUTSCENES, TACTICS) -->
+  <section id="game" class="game-screen" hidden>
+   <div id="map-viewport" class="map-viewport">
+    <div id="map-world" class="map-world">
+     <div id="board" aria-label="Canyon tactical map"></div>
+     <div id="path-overlay" class="path-overlay" aria-hidden="true"></div>
+     <div id="actors" aria-hidden="true"></div>
+     <div id="cursor" class="cursor" hidden aria-hidden="true"></div>
+    </div>
+   </div>
+
+   <!-- TOP HUD WINDOWS (SF2 STYLE) -->
+   <div class="hud-top">
+    <div id="win-land" class="sf2-win win-land">
+     <div class="win-lbl">LAND EFFECT</div>
+     <div class="win-big" id="land-pct">15%</div>
+     <div class="win-sub" id="land-name">SHADOW LEDGE</div>
+     <div class="land-badge" id="land-badge" hidden></div>
+    </div>
+    <div id="win-round" class="sf2-win win-round">
+     <div class="round-current"><span id="round-lbl">EXPLORE</span> <span id="canyon-escaped-badge" class="escaped-badge" hidden>ESCAPED 0/2</span> <span id="alert-badge" class="alert-badge" hidden>ALERT</span></div>
+     <span id="turn-preview" class="turn-preview" hidden></span>
+     <div id="turn-ribbon" class="turn-ribbon" role="list" aria-label="Turn order" hidden></div>
+    </div>
+    <div id="win-unit" class="sf2-win win-unit dd2-unit-card">
+     <div class="dd2-diamond-frame"><img id="unit-diamond-img" alt=""></div>
+     <div class="dd2-card-main">
+      <div class="unit-head">
+       <span id="unit-name">Soren</span>
+       <span class="unit-meta" id="unit-meta">BARN OWL LV1</span>
+      </div>
+      <div class="stat-row">
+       <span class="stat-k">HP</span>
+       <div class="sf2-bar"><b id="unit-hp-bar"></b></div>
+       <span class="stat-v" id="unit-hp-val">15/15</span>
+      </div>
+      <div class="stat-row">
+       <span class="stat-k">MP</span>
+       <div class="sf2-bar mp"><b id="unit-mp-bar"></b></div>
+       <span class="stat-v" id="unit-mp-val">0/ 0</span>
+      </div>
+      <div class="unit-foot">
+       <span id="unit-exp">EXP 0</span>
+       <span id="unit-stats">ATT 9 · DEF 4</span>
+      </div>
+     </div>
+    </div>
+    <div id="battle-quick-actions" class="battle-quick-actions" hidden>
+     <button id="btn-battle-speed" class="sf2-win battle-action-btn" type="button" title="Cycle Battle Animation Speed (1× / 2× / 3×) (T)">
+      <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
+      <span id="btn-battle-speed-lbl">1× SPD</span>
+     </button>
+     <button id="btn-battle-party" class="sf2-win battle-action-btn" type="button" title="View Band roster (P)">
+      <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M16 19v-2a4 4 0 00-8 0v2M12 11a3 3 0 100-6 3 3 0 000 6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <span>PARTY</span>
+     </button>
+     <button id="btn-battle-threat" class="sf2-win battle-action-btn" type="button" aria-pressed="false" title="Toggle all enemies' strike reach (E)">
+      <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 3l9 16H3L12 3zm0 6v4m0 3h.01" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>THREAT</span>
+     </button>
+     <button id="btn-battle-help" class="sf2-win battle-action-btn" type="button" title="Replay Mrs. Plithiver’s advice (H)">
+      <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 16v-4M12 8h.01" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <span>BATTLE HELP</span>
+     </button>
+    </div>
+   </div>
+
+   <!-- TURN / ALERT BANNER -->
+   <div id="phase-banner" class="sf2-win phase-banner" hidden aria-live="polite"></div>
+
+   <!-- OFF-SCREEN EXIT GUIDE -->
+   <button id="exit-guide" class="sf2-win exit-guide" type="button" hidden title="Peek toward Exit">EXIT ➜</button>
+
+   <!-- EXPLORATION MOVEMENT & CAMERA COMPARISON BAR -->
+   <div id="move-ab-bar" class="sf2-win move-ab-bar" hidden role="region" aria-label="Movement and camera comparison controls">
+    <span class="move-ab-lbl">MOVE</span>
+    <button id="move-mode-old" type="button" class="move-ab-btn" aria-pressed="false" title="Original step-by-step controller">OLD</button>
+    <button id="move-mode-new" type="button" class="move-ab-btn is-active" aria-pressed="true" title="Continuous Chrono-style controller">NEW</button>
+    <span class="move-ab-sep" aria-hidden="true"></span>
+    <span class="move-ab-lbl">CAM</span>
+    <button id="cam-mode-wide" type="button" class="move-ab-btn is-active" aria-pressed="true" title="Wide exploration camera">WIDE</button>
+    <button id="cam-mode-close" type="button" class="move-ab-btn" aria-pressed="false" title="Close exploration camera (~half visible map area)">CLOSE</button>
+    <span class="move-ab-sep" data-pilot-only="1" aria-hidden="true"></span>
+    <button id="move-companion-toggle" data-pilot-only="1" type="button" class="move-ab-btn" aria-pressed="false" title="Toggle Gylfie following">+GYLFIE</button>
+    <button id="move-reset-start" data-pilot-only="1" type="button" class="move-ab-btn" title="Return to scene start">↺ START</button>
+    <span class="move-ab-sep" data-pilot-only="1" aria-hidden="true"></span>
+    <button id="move-scene-tyto" data-pilot-only="1" type="button" class="move-ab-btn is-active" aria-pressed="true" title="Tyto Clearing (Gylfie + Noctus walking)">TYTO</button>
+    <button id="move-scene-bough" data-pilot-only="1" type="button" class="move-ab-btn" aria-pressed="false" title="Home Bough (branch walk &amp; hop landing visibility)">BOUGH</button>
+    <button id="move-scene-aggie" data-pilot-only="1" type="button" class="move-ab-btn" aria-pressed="false" title="St. Aegolius Yard (Guard scans, Sorter sorts, Beanpole rests)">AGGIE</button>
+   </div>
+
+   <!-- 4-WAY CROSS COMMAND MENU (BATTLE) -->
+    <div class="cross-menu" id="cross-menu" hidden role="menu" aria-label="Unit commands">
+     <button class="sf2-win cross-btn pos-n" data-cmd="attack" title="Attack adjacent guard">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L19 5M14 5h5v5M4 14l6 6M9 15l-4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>ATTACK</span>
+     </button>
+     <button class="sf2-win cross-btn pos-w" data-cmd="magic" title="Choose a Technique">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 100 16M12 8a4 4 0 100 8M15 12h6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <span>TECHNIQUES</span>
+     </button>
+     <button class="sf2-win cross-back pos-c" data-cmd="cancel" title="Undo move (Esc)" aria-label="Cancel move">↩</button>
+     <button class="sf2-win cross-btn pos-e" data-cmd="item" title="Use Healing Herb">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5c-6 0-11 4-12 10 4 0 8-2 10-6M7 19c0-4 3-7 7-8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>ITEM</span>
+     </button>
+     <button class="sf2-win cross-btn pos-s" data-cmd="stay" title="End turn here">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14M7 6h10l-2.5 3.5L17 13H7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span id="stay-lbl">STAY</span>
+     </button>
+     <button id="cross-special-btn" class="sf2-win cross-btn cross-special pos-nw" data-cmd="special" title="Act II objective action (F)" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.4L20 9.2l-4 4 1 5.8L12 16.2 7 19l1-5.8-4-4 5.4-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      <span id="cross-special-lbl">DISABLE</span>
+     </button>
+     <button id="cross-rouse-btn" class="sf2-win cross-btn cross-rouse pos-ne" data-cmd="rouse" title="Rouse adjacent grounded ally (25% HP)" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 8l4-4 4 4M5 18c2-2 4.5-3 7-3s5 1 7 3" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>ROUSE</span>
+     </button>
+     <button id="cross-carry-btn" class="sf2-win cross-btn cross-carry pos-sw" data-cmd="carry" title="Carry adjacent grounded ally to safety (MOV-1)" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13c3-4 6-6 8-6s5 2 8 6M7 17h10M12 7v10" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>CARRY</span>
+     </button>
+     <div id="cross-menu-reason" class="cross-menu-reason" hidden></div>
+    </div>
+
+    <!-- LEADER-DOWN BANNER (GUARDIAN / HARD MODE) -->
+    <div id="leader-down-banner" class="leader-down-banner" hidden role="alertdialog" aria-labelledby="leader-down-title" aria-describedby="leader-down-sub">
+     <div class="sf2-win leader-down-card">
+      <div class="leader-down-kicker">✦ THE BAND HALTS ✦</div>
+      <h2 id="leader-down-title" class="leader-down-title">Soren is down!</h2>
+      <p id="leader-down-sub" class="leader-down-sub">The Band won't fly on without him.</p>
+      <div class="leader-down-actions">
+       <button id="leader-down-retry" type="button" class="sf2-choice is-focus">TRY AGAIN</button>
+       <button id="leader-down-continue" type="button" class="sf2-choice">CONTINUE</button>
+      </div>
+     </div>
+    </div>
+
+   <!-- TECHNIQUES SUBMENU (ALL TECHNIQUES WITH MP, RANGE, TARGET, EFFECT & DISABLED REASON) -->
+   <div id="tech-submenu" class="sf2-win tech-submenu" hidden role="menu" aria-label="Choose technique">
+    <div class="tech-submenu-head">
+     <b id="tech-submenu-title">TECHNIQUES</b>
+     <button id="tech-submenu-back" type="button" class="tech-back-btn">← Back (Esc)</button>
+    </div>
+    <div id="tech-submenu-list" class="tech-submenu-list"></div>
+   </div>
+
+   <!-- 4-WAY EXPLORE / CAMP MENU (SF2 TOWN FLOW) -->
+   <div id="explore-menu" class="cross-menu" hidden role="menu" aria-label="Explore commands">
+    <button class="sf2-win cross-btn pos-n" data-ecmd="talk" title="Talk to nearby owl">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4V5z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
+     <span>TALK</span>
+    </button>
+    <button class="sf2-win cross-btn pos-w" data-ecmd="search" title="Search nook, fire, or tracks">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5L20 20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+     <span>SEARCH</span>
+    </button>
+    <button class="sf2-win cross-back pos-c" data-ecmd="close" title="Close menu (Esc)" aria-label="Close explore menu">✕</button>
+    <button class="sf2-win cross-btn pos-e" data-ecmd="party" title="Inspect Band & Chronicle">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 19v-2a4 4 0 00-8 0v2M12 11a3 3 0 100-6 3 3 0 000 6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+     <span>BAND <b id="band-unread-dot" class="unread-badge" hidden>!</b></span>
+    </button>
+    <button class="sf2-win cross-btn pos-s" data-ecmd="close" title="Keep exploring">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+     <span>ROAM</span>
+    </button>
+   </div>
+
+   <!-- BOTTOM INSPECTION / TARGET / HINT WINDOWS -->
+   <div class="hud-bottom">
+    <div id="win-target" class="sf2-win win-target dd2-unit-card" hidden>
+     <div class="dd2-diamond-frame"><img id="tgt-diamond-img" alt=""></div>
+     <div class="dd2-card-main">
+      <div class="unit-head">
+       <span id="tgt-name">Patrol Guard</span>
+       <span class="unit-meta" id="tgt-meta">PATROL</span>
+      </div>
+      <div class="stat-row">
+       <span class="stat-k">HP</span>
+       <div class="sf2-bar"><b id="tgt-hp-bar"></b></div>
+       <span class="stat-v" id="tgt-hp-val">7/ 7</span>
+      </div>
+      <div class="tgt-sub" id="tgt-sub">LAND 15% · PATROLLING</div>
+     </div>
+    </div>
+    <div id="win-prompt" class="sf2-win win-prompt">
+     <div><span id="prompt-text" role="status">Move to an outlined square.</span>
+      <span id="moon-path-warning" class="moon-path-warning" hidden>⚠ This path crosses moonlight.</span></div>
+     <button id="btn-cancel" class="prompt-back" hidden>BACK</button>
+    </div>
+   </div>
+   <aside id="tactics-tip" class="sf2-win tactics-tip" role="status" hidden>
+    <button id="tactics-tip-close" class="tactics-tip-close" type="button" aria-label="Dismiss lesson">✕</button>
+    <div class="tactics-tip-header">
+     <img id="tactics-tip-portrait" alt="" hidden>
+     <b id="tactics-tip-who">Mrs. Plithiver · a lesson remembered</b>
+    </div>
+    <div id="tactics-tip-recap" class="tactics-tip-recap" hidden></div>
+    <div id="tactics-tip-text"></div>
+    <div id="tactics-tip-actions" class="tactics-tip-actions" hidden></div>
+    <div class="tactics-tip-foot"><button id="tactics-tip-gotit" class="tactics-tip-gotit" type="button">Got it</button></div>
+   </aside>
+
+   <!-- QUIET LORE FOLIO DISCOVERY BAR (NON-BLOCKING) -->
+   <div id="folio-toast" class="sf2-win folio-toast" hidden role="status" aria-live="polite">
+    <span id="folio-toast-text">New Lore Folio unlocked</span>
+    <div class="folio-toast-btns">
+     <button id="folio-toast-now" type="button" class="folio-toast-btn is-primary">Read now</button>
+     <button id="folio-toast-later" type="button" class="folio-toast-btn">Read later</button>
+    </div>
+   </div>
+
+   <!-- H2 STAR SIDESTEP INTERACTIVE PROMPT -->
+   <div id="star-sidestep-bar" class="sf2-win star-sidestep-bar" hidden role="region" aria-label="Step aside for Eglantine's star">
+    <span id="star-sidestep-text">Step aside with Left/Right (A/D) or duck so Eglantine can see her star through the knothole.</span>
+    <button id="star-sidestep-btn" type="button" class="sf2-choice">Step aside / Duck</button>
+   </div>
+
+   <!-- STORY-GATED FLIGHT ACTION BUTTON (ONLY AFTER FLIGHT UNLOCKED) -->
+   <button id="take-wing-btn" class="sf2-win take-wing-btn" type="button" hidden>TAKE WING ✦</button>
+   <!-- SANCTUARY CAMPFIRE HEART-TO-HEART BUTTON (NEAR HEARTHS WITH AVAILABLE BOND TALKS) -->
+   <button id="campfire-talk-btn" class="sf2-win campfire-talk-btn" type="button" hidden>CAMPFIRE TALK ✦</button>
+   <!-- INTERACTIVE CAMPFIRE GATHERING MENU BUTTON (OPENS CARBON BAND GATHERING OVERLAY) -->
+   <button id="campfire-gather-btn" class="sf2-win campfire-gather-btn" type="button" hidden>BAND GATHERING ✦</button>
+
+   <!-- CUTSCENE STAGING (DARK DEITY 2 LEFT CHARACTER BUST + FILIGREE BOTTOM DIALOGUE) -->
+   <div id="cutscene" class="cutscene" hidden>
+    <div id="dialogue-portrait-frame" class="portrait-win" aria-hidden="true">
+     <img id="portrait" alt="">
+     <!-- A frame in the approved character turnaround, not a mirrored side pose. -->
+     <svg id="dialogue-soren-front" viewBox="115 145 582 591" preserveAspectRatio="xMinYMax meet" focusable="false" aria-hidden="true">
+      <defs><clipPath id="soren-front-frame">
+       <path d="M123 684 L124 678 L120 660 L126 637 L135 610 L145 585 L153 565 L164 545 L172 530 L183 517 L189 506 L192 496 L195 485 L196 475 L198 450 L198 420 L197 390 L200 365 L203 345 L207 320 L211 300 L216 280 L223 260 L229 245 L235 230 L243 215 L257 200 L266 190 L274 182 L288 175 L296 170 L306 165 L314 161 L324 158 L333 155 L341 153 L350 151 L362 150 Q405 148 450 150 L462 152 L471 154 L478 156 L487 159 L496 162 L504 166 L512 171 L520 176 L531 183 L541 191 L554 201 L567 216 L576 231 L581 246 L587 261 L594 281 L599 301 L604 321 L608 346 L611 366 L613 391 L613 420 L613 450 L616 475 L618 485 L622 496 L624 506 L633 517 L642 530 L650 545 L660 565 L669 585 L679 610 L688 637 L693 660 L690 678 L691 684 Q408 779 123 684 Z"/>
+      </clipPath></defs>
+      <image id="dialogue-soren-atlas" x="0" y="0" width="2752" height="1536" clip-path="url(#soren-front-frame)"/>
+     </svg>
+    </div>
+    <div id="dialogue" class="sf2-win dialogue-win">
+     <div id="speaker" class="speaker-tag">SOREN</div>
+     <div class="talk">
+      <p id="line" class="talk-line"></p>
+      <span id="line-sr" class="sr-only" aria-live="polite" aria-atomic="true"></span>
+      <div id="scene-choices" class="scene-choices" hidden></div>
+     </div>
+     <button id="next" class="next-btn" aria-label="Continue dialogue">▼</button>
+    </div>
+   </div>
+
+   <!-- FULL-SCREEN SIDE-VIEW BATTLE SCENE (DARK DEITY 2 DUEL ARENA) -->
+   <div id="battle-scene" class="battle-scene" hidden aria-live="polite">
+    <div class="battle-bg"></div>
+    <div class="battle-top">
+     <div id="b-enemy-win" class="sf2-win duel-win duel-banner-left">
+      <div class="unit-head"><span id="b-enemy-name">Patrol Guard</span><span class="unit-meta" id="b-enemy-meta">LV1</span></div>
+      <div class="weapon-pill" id="b-enemy-weapon">Iron Talons</div>
+      <div class="stat-row" hidden><span class="stat-k">MP</span><div class="sf2-bar mp"><b id="b-enemy-mp-bar"></b></div><span class="stat-v" id="b-enemy-mp-val">0/ 0</span></div>
+     </div>
+     <div id="b-hero-win" class="sf2-win duel-win duel-banner-right">
+      <div class="unit-head"><span id="b-hero-name">Soren</span><span class="unit-meta" id="b-hero-meta">BARN OWL LV1</span></div>
+      <div class="weapon-pill" id="b-hero-weapon">Talon Strike</div>
+      <div class="stat-row" hidden><span class="stat-k">MP</span><div class="sf2-bar mp"><b id="b-hero-mp-bar"></b></div><span class="stat-v" id="b-hero-mp-val">0/ 0</span></div>
+     </div>
+    </div>
+
+    <div class="battle-stage" id="b-stage">
+     <div class="shelf-enemy" id="shelf-enemy" aria-hidden="true"></div>
+     <div class="shelf-hero" id="shelf-hero" aria-hidden="true"></div>
+     <img id="b-ghost-img" class="b-sprite b-ghost" alt="" aria-hidden="true">
+     <img id="b-enemy-img" class="b-sprite b-enemy" alt="">
+     <div id="b-hero-rig" class="b-sprite b-hero-rig b-hero">
+      <div id="b-hero-frame" class="b-rig-frame">
+       <img id="b-hero-img" class="b-rig-img" alt="">
+       <div id="b-hero-gear" class="b-gear-layer" aria-hidden="true"></div>
+      </div>
+     </div>
+     <img id="b-partner-img" class="b-sprite b-partner" alt="" hidden aria-hidden="true">
+     <div id="b-dual-banner" class="b-dual-banner" hidden aria-hidden="true"></div>
+     <div id="b-dual-still" class="b-dual-still" hidden aria-hidden="true"><img id="b-dual-still-img" alt="Dual-Tech Cinematic Still" src=""></div>
+     <div id="b-dmg-pop" class="b-dmg-pop" hidden aria-hidden="true"></div>
+     <div id="b-fx" class="b-fx" aria-hidden="true"></div>
+    </div>
+
+    <div id="b-levelup" class="sf2-win levelup-win" hidden>
+     <div class="lvl-head">LEVEL UP!</div>
+     <div id="b-lvl-sub" class="lvl-sub">Soren reached Level 2!</div>
+     <div id="b-lvl-gains" class="lvl-gains"></div>
+    </div>
+
+    <div class="sf2-win b-log-win">
+     <p id="b-caption" class="b-caption"></p>
+    </div>
+
+    <div class="dd2-battle-bottom">
+     <div class="dd2-hp-wing dd2-left">
+      <div class="dd2-pips-wrap"><div class="sf2-bar dd2-pip-bar"><b id="b-enemy-hp-bar"></b></div></div>
+      <div class="dd2-hp-num"><span class="dd2-hp-lbl">HP</span><b id="b-enemy-hp-val">7/7</b></div>
+     </div>
+     <div class="dd2-forecast-table">
+      <div class="dd2-fc-row"><span id="b-enemy-hit">85%</span><b>HIT</b><span id="b-hero-hit">92%</span></div>
+      <div class="dd2-fc-row"><span id="b-enemy-dmg">3</span><b>DMG</b><span id="b-hero-dmg">5</span></div>
+      <div class="dd2-fc-row"><span id="b-enemy-crit">0%</span><b>CRIT</b><span id="b-hero-crit">8%</span></div>
+     </div>
+     <div class="dd2-hp-wing dd2-right">
+      <div class="dd2-hp-num"><span class="dd2-hp-lbl">HP</span><b id="b-hero-hp-val">15/15</b></div>
+      <div class="dd2-pips-wrap"><div class="sf2-bar dd2-pip-bar"><b id="b-hero-hp-bar"></b></div></div>
+     </div>
+    </div>
+   </div>
+   <!-- CHRONO TRIGGER ATB 2.0 SEAMLESS BATTLE STAGE -->
+   <div id="ct-battle-stage" class="ct-battle-stage" hidden aria-live="polite" role="region" aria-label="Active Time Battle">
+    <div id="ct-arena-bg" class="ct-arena-bg"></div>
+    <div class="ct-arena-scrim" aria-hidden="true"></div>
+
+    <!-- TOP CHRONO TRIGGER SKILL BANNER + CONTROLS -->
+    <div class="ct-top-bar">
+     <div id="ct-obj-pill" class="ct-win ct-obj-pill">DEFEAT ALL FOES</div>
+     <div id="ct-top-banner" class="ct-win ct-top-banner" aria-live="polite">✦ ACTIVE TIME BATTLE ✦</div>
+     <div class="ct-top-controls">
+      <button id="ct-atb-mode-btn" class="ct-win ct-pill-btn" type="button" title="Toggle WAIT (pauses ATB in Tech/Item menus) vs ACTIVE mode">WAIT</button>
+      <button id="ct-speed-btn" class="ct-win ct-pill-btn" type="button" title="Toggle ATB speed (1× / 1.5× / 2×)">1× SPD</button>
+      <button id="ct-help-btn" class="ct-win ct-pill-btn" type="button" title="Chrono ATB Battle Guide">?</button>
+     </div>
+    </div>
+
+    <!-- SEAMLESS ON-MAP BATTLEFIELD: SVG SPATIAL AOE LAYER + ACTORS + POPUPS -->
+    <div id="ct-field" class="ct-field">
+     <svg id="ct-aoe-svg" class="ct-aoe-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+     <div id="ct-actors" class="ct-actors"></div>
+     <div id="ct-popups" class="ct-popups" aria-hidden="true"></div>
+    </div>
+
+    <!-- DUAL / TRIPLE / QUAD TECH PAINTED CUT-IN FLASH -->
+    <div id="ct-combo-cutin" class="ct-combo-cutin" hidden aria-hidden="true">
+     <img id="ct-combo-cutin-img" alt="">
+     <div id="ct-combo-cutin-banner" class="ct-combo-cutin-banner">✦ ECHOING GALE ✦</div>
+    </div>
+
+    <!-- CLASSIC CHRONO TRIGGER SAPPHIRE BOTTOM HUD -->
+    <div id="ct-hud-bottom" class="ct-hud-bottom">
+     <!-- LEFT: COMMAND / TECH / ITEM / TARGET BOX -->
+     <div id="ct-cmd-box" class="ct-win ct-cmd-box">
+      <div class="ct-cmd-head">
+       <span id="ct-actor-name" class="ct-actor-name">Waiting for ATB…</span>
+       <button id="ct-switch-ready" type="button" class="ct-mini-btn" hidden title="Switch to another ready owl (Tab)">TAB ⇄</button>
+       <button id="ct-cmd-back" type="button" class="ct-mini-btn" hidden title="Back (Esc)">← ESC</button>
+      </div>
+      <!-- Primary 4 commands -->
+      <div id="ct-root-cmds" class="ct-root-cmds" role="menu" aria-label="Battle commands">
+       <button type="button" class="ct-cmd-btn is-focus" data-ctcmd="attack">⚔ ATTACK</button>
+       <button type="button" class="ct-cmd-btn" data-ctcmd="tech">✦ TECH</button>
+       <button type="button" class="ct-cmd-btn" data-ctcmd="item">❖ ITEM</button>
+       <button type="button" class="ct-cmd-btn" data-ctcmd="flee" id="ct-cmd-flee">➤ FLEE</button>
+      </div>
+      <!-- Tech submenu with Single / Dual / Triple tabs -->
+      <div id="ct-tech-panel" class="ct-sub-panel" hidden>
+       <div class="ct-tech-tabs" role="tablist">
+        <button type="button" class="ct-tech-tab is-active" data-cttab="single">SINGLE</button>
+        <button type="button" class="ct-tech-tab" data-cttab="dual">DUAL</button>
+        <button type="button" class="ct-tech-tab" data-cttab="triple">TRIPLE</button>
+       </div>
+       <div id="ct-tech-list" class="ct-sub-list" role="menu"></div>
+      </div>
+      <!-- Item submenu -->
+      <div id="ct-item-panel" class="ct-sub-panel" hidden>
+       <div id="ct-item-list" class="ct-sub-list" role="menu"></div>
+      </div>
+      <!-- Target selection hint -->
+      <div id="ct-target-panel" class="ct-target-panel" hidden>
+       <div id="ct-target-title" class="ct-target-title">Choose a target</div>
+       <div id="ct-target-desc" class="ct-target-desc">Hover or use ↑/↓ to aim the AoE ring, then Click or press Enter.</div>
+       <div id="ct-target-list" class="ct-target-list"></div>
+      </div>
+     </div>
+
+     <!-- RIGHT: 3-OWL CHRONO TRIGGER HP / MP / ATB GAUGE WINDOW -->
+     <div id="ct-party-box" class="ct-win ct-party-box">
+      <div class="ct-party-hdr">
+       <span>ACTIVE TRIO</span>
+       <span>HP</span>
+       <span>MP</span>
+       <span>ATB</span>
+      </div>
+      <div id="ct-party-rows" class="ct-party-rows"></div>
+     </div>
+    </div>
+   </div>
+  </section>
+
+  <!-- VICTORY / DEFEAT SCREEN -->
+  <section id="result" class="result-screen" hidden>
+   <div class="title-sky"></div>
+   <div class="title-vignette"></div>
+   <div class="result-wrap">
+    <div class="sf2-win result-win">
+     <p class="title-kicker" id="result-kicker">VICTORY</p>
+     <h2 id="result-title">Into the night</h2>
+     <p id="result-copy"></p>
+     <div id="result-roster" class="result-roster"></div>
+     <div id="result-drops" class="result-drops" hidden></div>
+     <p id="result-stats" class="result-stats"></p>
+     <div class="result-actions">
+      <button id="result-main" class="sf2-choice is-focus">PLAY AGAIN</button>
+      <button id="result-alt" class="sf2-choice">TITLE SCREEN</button>
+      <button id="result-replay-stand" class="sf2-choice" hidden>REPLAY GRIMBLE'S STAND</button>
+     </div>
+    </div>
+   </div>
+  </section>
+
+  <!-- CHAPTER PACK LOADING OVERLAY (ONLINE BUILD ONLY, CSS/TEXT ONLY) -->
+  <div id="pack-loader" class="pack-loader" hidden role="status" aria-live="polite">
+   <div class="sf2-win pack-loader-card">
+    <div class="pack-loader-kicker">✦ CHRONICLE OF GA'HOOLE ✦</div>
+    <h2 id="pack-loader-title" class="pack-loader-title">Gathering the Parliament…</h2>
+    <div class="pack-loader-bar" aria-hidden="true"><b id="pack-loader-fill"></b></div>
+    <p id="pack-loader-status" class="pack-loader-status">Preparing chapter wing…</p>
+    <div id="pack-loader-actions" class="pack-loader-actions" hidden>
+     <button id="pack-loader-retry" type="button" class="sf2-choice">RETRY</button>
+     <button id="pack-loader-continue" type="button" class="sf2-choice">CONTINUE ANYWAY</button>
+    </div>
+   </div>
+  </div>
+
+  <!-- FULL-SCREEN CHAPTER 6 EPILOGUE & CHRONICLE CARDS OVERLAY -->
+  <div id="epilogue-overlay" class="epilogue-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="epilogue-title">
+   <img id="epilogue-art" class="epilogue-art" alt="" hidden>
+   <div class="epilogue-scrim" aria-hidden="true"></div>
+   <div class="epilogue-card sf2-win">
+    <div id="epilogue-kicker" class="epilogue-kicker">EPILOGUE</div>
+    <h2 id="epilogue-title" class="epilogue-title">Dawn After the Siege</h2>
+    <div id="epilogue-body" class="epilogue-body"></div>
+    <div class="epilogue-foot">
+     <span id="epilogue-counter" class="epilogue-counter"></span>
+     <button id="epilogue-next" type="button" class="sf2-choice is-focus">CONTINUE ▸</button>
+    </div>
+   </div>
+  </div>
+ </div>
+
+ <!-- COMPACT CABINET BEZEL BAR -->
+ <div class="bezel">
+  <span class="bezel-brand">GUARDIANS OF THE GREAT TREE · CHRONO TRIGGER EDITION (ATB 2.0)</span>
+  <div class="bezel-tools">
+   <button id="bezel-move-toggle" type="button" hidden aria-pressed="true" title="Toggle Old vs New exploration movement">Move: NEW</button>
+   <button id="bezel-cam-toggle" type="button" hidden aria-pressed="false" title="Toggle Wide vs Close exploration camera">Cam: WIDE</button>
+   <button id="sound" aria-pressed="true" title="Toggle synthesized audio">♫ <span>Sound on</span></button>
+   <button id="help">? <span>Guide</span></button>
+   <button id="to-title" hidden>↺ <span>Title</span></button>
+  </div>
+ </div>
+</div>
+
+<dialog id="guide" aria-labelledby="guide-title">
+ <h2 id="guide-title">How to Play · Chrono Trigger Edition</h2>
+ <p class="guide-build-id" id="guide-build-id"><b>Build:</b> v6.0-chrono-edition</p>
+ <p><b>1. Explore &amp; Talk:</b> Move with <b>WASD</b> or arrow keys, or click a ledge. Press <b>Enter</b> while roaming for the <b>Explore Menu</b> (TALK, SEARCH, BAND). Sneak up behind roaming patrols for a <b>First-Strike Ambush</b> (your ATB starts near full!).</p>
+ <p><b>2. Active Time Battle (ATB 2.0):</b> No turn grid! Combat happens right on the painted battlefield. Each owl’s <b>ATB Gauge</b> fills continuously based on <b>AGI</b>. When an owl’s bar turns <b>gold (READY)</b>, pick <b>ATTACK</b>, <b>TECH</b>, or <b>ITEM</b> — or press <b>Tab</b> to switch between ready owls.</p>
+ <p><b>3. WAIT vs ACTIVE Mode:</b> In <b>WAIT</b> mode (default), all ATB timers pause while you browse Techs, Items, or aim a spatial AoE. Switch to <b>ACTIVE</b> mode for continuous real-time pressure!</p>
+ <p><b>4. Spatial AoEs &amp; Combo Techs:</b> Enemies drift across the field. Catch clustered foes in <b>Circle</b> or <b>Line</b> Techs! When 2 or 3 bonded owls both reach <b>100% ATB</b>, open <b>TECH → DUAL / TRIPLE</b> to unleash synchronized combo Techs like <b>Echoing Gale</b> and <b>Band of Four</b>!</p>
+ <p><b>5. Active Trio &amp; Bench EXP:</b> Up to <b>3 owls</b> fight together (swap your Active Trio anytime in <b>BAND → ACTIVE TRIO</b>). Benched owls automatically earn <b>75% EXP</b> after every battle so nobody falls behind.</p>
+ <p><label><input type="checkbox" id="tactics-tip-toggle" checked> Show one-time battle tips</label> <button type="button" id="tactics-tip-replay">Show battle tips again</button></p>
+ <p class="guide-settings-row">
+  <label>ATB Mode: <select id="atb-mode-select"><option value="wait">WAIT (Pause in Menus)</option><option value="active">ACTIVE (Real-Time)</option></select></label>
+  <label>Text Speed: <select id="text-speed-select"><option value="normal">Normal</option><option value="fast">Fast</option><option value="instant">Instant</option></select></label>
+  <label>Battle Playback: <select id="battle-speed-select"><option value="full">1× Speed</option><option value="quick">1.5× Speed</option><option value="turbo">2× Speed</option></select></label>
+ </p>
+ <p class="guide-settings-row guide-audio-row">
+  <label>Music <input type="range" id="music-vol-range" min="0" max="100" value="82"></label>
+  <label><input type="checkbox" id="music-mute-chk"> Mute Music</label>
+  <label>SFX <input type="range" id="sfx-vol-range" min="0" max="100" value="85"></label>
+  <label><input type="checkbox" id="sfx-mute-chk"> Mute SFX</label>
+ </p>
+ <form method="dialog"><button class="sf2-choice is-focus">BACK TO GAME</button></form>
+</dialog>
+
+<dialog id="party-modal" class="dd2-hub-modal" aria-labelledby="party-modal-title">
+ <div class="dd2-hub-header">
+  <h2 id="party-modal-title">Guardians Command · The Band</h2>
+  <div class="dd2-hub-tabs" id="hub-tabs">
+   <button type="button" class="dd2-tab" data-htab="battle-roster" hidden>BATTLE ROSTER</button>
+   <button type="button" class="dd2-tab is-active" data-htab="trio">ACTIVE TRIO</button>
+   <button type="button" class="dd2-tab" data-htab="promote">CHAW PROMOTE</button>
+   <button type="button" class="dd2-tab" data-htab="upgrades">TALON UPGRADES</button>
+   <button type="button" class="dd2-tab" data-htab="gear">GEAR &amp; FORGE</button>
+   <button type="button" class="dd2-tab" data-htab="forge">BUBO’S FORGE</button>
+   <button type="button" class="dd2-tab" data-htab="bonds">BONDS &amp; CHRONICLE</button>
+   <button type="button" class="dd2-tab" data-htab="folios">LORE FOLIOS <span id="folio-unread-badge" class="unread-badge" hidden>0</span></button>
+   <button type="button" class="dd2-tab" data-htab="bestiary">SPECIES &amp; BESTIARY</button>
+   <button type="button" class="dd2-tab" data-htab="log">LOG</button>
+  </div>
+ </div>
+ <div id="party-body" class="party-body"></div>
+ <form method="dialog"><button id="party-close-btn" class="sf2-choice is-focus">RETURN TO EXPLORING</button></form>
+</dialog>
+
+<dialog id="folio-modal" class="folio-modal" aria-labelledby="folio-title">
+ <div class="folio-sheet">
+  <div class="folio-corner tl" aria-hidden="true"></div>
+  <div class="folio-corner tr" aria-hidden="true"></div>
+  <div class="folio-corner bl" aria-hidden="true"></div>
+  <div class="folio-corner br" aria-hidden="true"></div>
+  <svg class="folio-watermark" viewBox="0 0 240 240" aria-hidden="true">
+   <g fill="none" stroke="#8a6530" stroke-width="1.4" opacity=".18">
+    <circle cx="120" cy="120" r="96" stroke-dasharray="3 5"/>
+    <circle cx="120" cy="120" r="76"/>
+    <path d="M120 26 C148 64 152 132 120 212 C88 132 92 64 120 26 Z"/>
+    <path d="M120 34 V206 M120 74 L142 58 M120 100 L146 84 M120 126 L144 112 M120 74 L98 58 M120 100 L94 84 M120 126 L96 112"/>
+    <path d="M120 8 L124 20 L136 22 L124 26 L120 38 L116 26 L104 22 L116 20 Z" fill="#a87c32" stroke="none" opacity=".45"/>
+   </g>
+  </svg>
+  <header class="folio-head">
+   <div id="folio-medallion" class="folio-medallion" hidden><img id="folio-emblem-img" alt=""></div>
+   <div class="folio-head-text">
+    <div id="folio-kicker" class="folio-kicker">CHRONICLE OF THE OWL KINGDOMS</div>
+    <h2 id="folio-title" class="folio-title">The Forest Kingdom of Tyto</h2>
+    <div id="folio-subtitle" class="folio-subtitle"></div>
+   </div>
+  </header>
+  <div class="folio-divider" aria-hidden="true"><span>✦</span></div>
+  <div id="folio-body" class="folio-body"></div>
+  <footer class="folio-foot">
+   <span id="folio-page-num" class="folio-page-num">Folio I · Page 1 of 1</span>
+   <div class="folio-actions">
+    <button id="folio-prev" type="button" class="folio-btn folio-btn-ghost" hidden>← Previous Page</button>
+    <button id="folio-next" type="button" class="folio-btn folio-btn-primary">Continue ▸</button>
+   </div>
+  </footer>
+ </div>
+</dialog>
+
+<dialog id="campfire-modal" class="campfire-modal" aria-labelledby="campfire-modal-title">
+ <div class="carbon-campfire-sheet">
+  <div class="carbon-campfire-header">
+   <div class="carbon-kicker">✦ THE EMBER HEARTH · BAND GATHERING ✦</div>
+   <h2 id="campfire-modal-title" class="carbon-title">Star-Mirror Oasis Campfire</h2>
+   <p id="campfire-modal-sub" class="carbon-sub">Warm your talons by the crackling coals, rest between battles, and gather allied owls for heart-to-heart talks.</p>
+   <div id="campfire-hearth-badge" class="carbon-hearth-badge">🔥 HEARTH ACTIVE: OASIS RESOLVE (+1 DEF, +1 AGI, 1-rd Fleck Shield)</div>
+  </div>
+  <div class="carbon-divider" aria-hidden="true"></div>
+  <div id="campfire-modal-body" class="campfire-modal-body"></div>
+  <footer class="carbon-foot">
+   <button id="campfire-rest-btn" type="button" class="carbon-btn carbon-btn-amber">REST &amp; WARM WINGS 🔥</button>
+   <button id="campfire-export-save" type="button" class="carbon-btn carbon-btn-secondary" title="Download your saved chronicle as a JSON file">EXPORT SAVE</button>
+   <button id="campfire-import-save" type="button" class="carbon-btn carbon-btn-secondary" title="Restore a saved chronicle from a JSON file">IMPORT SAVE</button>
+   <button id="campfire-close-btn" type="button" class="carbon-btn carbon-btn-ghost">RETURN TO CAMP ▸</button>
+  </footer>
+ </div>
+</dialog>
+
+<dialog id="save-import-dialog" class="save-import-dialog" aria-labelledby="save-import-title">
+ <div class="carbon-campfire-sheet save-import-sheet">
+  <div class="carbon-campfire-header">
+   <div class="carbon-kicker">✦ CHRONICLE ARCHIVE · SAVE TRANSFER ✦</div>
+   <h2 id="save-import-title" class="carbon-title">Import Chronicle Save?</h2>
+   <p id="save-import-summary" class="carbon-sub"></p>
+  </div>
+  <div class="carbon-divider" aria-hidden="true"></div>
+  <p id="save-import-warning" class="save-import-warning">Importing this file will replace your current saved progress on this browser.</p>
+  <footer class="carbon-foot">
+   <button id="save-import-confirm" type="button" class="carbon-btn carbon-btn-amber">OVERWRITE &amp; IMPORT</button>
+   <button id="save-import-cancel" type="button" class="carbon-btn carbon-btn-ghost">CANCEL</button>
+  </footer>
+ </div>
+</dialog>
+<input type="file" id="import-save-input" accept=".json,application/json" hidden>
+
+<dialog id="tyto-intro" aria-labelledby="tyto-intro-title">
+ <h2 id="tyto-intro-title">Tyto Forest</h2>
+ <video id="tyto-intro-video" playsinline preload="none" aria-label="Animated introduction to Tyto Forest"></video>
+ <fieldset id="new-game-rules" class="new-game-rules" hidden>
+  <legend>Battle rules</legend>
+  <p id="new-game-ngplus-note" class="new-game-ngplus-note" hidden></p>
+  <label class="rule-opt is-selected">
+   <input type="radio" name="new-game-defeat-mode" value="guardian" checked>
+   <span><b>Guardian</b> <small class="rule-rec">(recommended)</small> — Only Soren falling ends a battle. Grounded friends can be roused.</span>
+  </label>
+  <label class="rule-opt">
+   <input type="radio" name="new-game-defeat-mode" value="classic">
+   <span><b>Classic</b> — Any owl falling ends the battle, as in the original.</span>
+  </label>
+  <label class="rule-opt">
+   <input type="radio" name="new-game-defeat-mode" value="hard">
+   <span><b>Hard</b> — Only Soren falling ends a battle, but grounded friends can’t be roused until the Band rests.</span>
+  </label>
+ </fieldset>
+ <div class="tyto-intro-actions">
+  <button id="tyto-intro-play" type="button">Play introduction</button>
+  <button id="tyto-intro-skip" type="button">Skip introduction · Start game</button>
+ </div>
+</dialog>
+<script type="module" src="./app.mjs"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+dist/
+release/
+Guardians-Chrono-Edition.html
+*.zip
+.DS_Store
+node_modules/
